@@ -1,0 +1,98 @@
+{{Infobox Wikipedia user script
+| name        = DisassociatedActs
+| desc        = Reviews and replaces the deprecated associated_acts parameter in musical artist infoboxes.
+| author      = [[User:Widgetkid|Widgetkid]]
+| status      = Beta
+| source      = [[User:Widgetkid/DisassociatedActs.js]]
+| skins       = Vector 2022
+| released    = December 28, 2026
+| updated     = December 29, 2026
+}}
+'''DisassociatedActs''' is a user script for cleaning up the deprecated {{para|associated_acts}} parameter of {{tl|Infobox musical artist}}. It works through [[:Category:Pages using infobox musical artist with associated acts]], shows each act with supporting context, and saves your decisions to the article.
+
+== Features ==
+* '''Runs on Wikipedia:''' Opens at [[Special:BlankPage/DisassociatedActs]] and adds a link to the '''Tools''' menu.
+* '''Work queue:''' '''Next''' loads the article that follows the current one in category order. It is prepared in advance. '''Random''' jumps to a random article in the category. You can also type a title and press Enter.
+* '''Act cards:''' Each associated act gets its own card with its link and up to four mentions from the article text.
+* '''📑 Show in article:''' Opens the article in a new tab, highlights the name and scrolls to that mention.
+* '''Mention count:''' Shows how often the subject is named in each act's article.
+* '''Preselected decisions:''' Suggests a choice where an infobox states the relationship, and shows the reason.
+* '''All-people notice:''' A label beside '''☠️''' shows when the subject and every associated act are identified as people.
+* '''Type badges:''' 🧑 person, 🧑‍🤝‍🧑 group or ❓ unknown, based on Wikidata or the article.
+* '''Link flags:''' ↪️ redirect, 🔱 disambiguation page, ❌ red link, 🤷 unlinked name.
+* '''Current and Future state:''' Compare the infobox fields before and after. You can edit the Future state by hand; changing a drop-down overwrites those edits.
+* '''Red-link cleanup:''' Links to nonexistent pages in the destination fields, whether moved or already there, become plain text.
+* '''Color appearance:''' Follows your light, dark or automatic setting.
+
+== Installation ==
+# Copy the following line:
+#: <code><nowiki>{{subst:lusc|User:Widgetkid/DisassociatedActs.js}}</nowiki></code>
+#: ''(Alternatively, use <code><nowiki>importScript( 'User:Widgetkid/DisassociatedActs.js' );</nowiki></code>)''
+# Paste it into your [[Special:MyPage/common.js|common.js]] page.
+# Save the page and [[Wikipedia:Bypass your cache|bypass your cache]] (<code>Ctrl+Shift+R</code> on Windows/Linux, or <code>Cmd+Shift+R</code> on Mac).
+
+== Usage ==
+# Open [[Special:BlankPage/DisassociatedActs]].
+# Click '''Next''', or type an article title and press Enter.
+# For each act, check the context and check the preselected choice. Change it if needed.
+# Check the '''Future state''' box.
+# Click '''Update''', review the before and after, and confirm. Use '''View diff''' to check the saved edit.
+
+=== Buttons ===
+* '''Update''' replaces {{para|associated_acts}} with the contents of the Future state box.
+* '''☠️''' removes {{para|associated_acts}} only. Nothing is moved to other fields.
+* '''Copy''' copies the Future state box to your clipboard.
+
+== Preselect rules ==
+{| class="wikitable"
+! Rule !! Evidence !! Preselects
+|-
+| A || The act is already in a destination field (overrides other rules) || Delete
+|-
+| B || Subject is a person, listed in the act's {{para|current_members}} || {{para|current_member_of}}
+|-
+| C || Subject is a person, listed in the act's {{para|past_members}} || {{para|past_member_of}}
+|-
+| D || Subject is a group, listed in the act's {{para|spinoff_of}} || {{para|spinoffs}}
+|-
+| E || Subject is a group, listed in the act's {{para|spinoffs}} || {{para|spinoff_of}}
+|-
+| F || Subject and act are both people || Delete
+|}
+A list counts if it links to the subject or gives its exact name without a link. Conflicting or missing evidence leaves '''Delete'''. Redirects are checked only against rule A.
+
+== Which field to use ==
+Field definitions follow the [[Template:Infobox musical artist|template documentation]].
+{| class="wikitable"
+! Field !! Use for !! Subject
+|-
+| {{para|current_member_of}} || Groups the artist is currently part of || Person
+|-
+| {{para|past_member_of}} || Groups the artist was formerly part of || Person
+|-
+| {{para|spinoff_of}} || A group from which this group spun off || Group
+|-
+| {{para|spinoffs}} || Groups that spun off from this group || Group
+|}
+If an act fits none of these, delete it.
+
+== Your responsibility ==
+{{Warning |heading=You are responsible for every edit |1=Edits are made under your account. Acts left on '''Delete''' are removed from the article, along with their references.}}
+* Confirm each relationship in the article or a [[Wikipedia:Reliable sources|reliable source]] before moving an act. A name appearing in the article is not proof.
+* Preselected choices are suggestions. Infoboxes can be wrong or out of date.
+* Treat type badges, link flags and "(unusual)" markers as hints. They can be wrong.
+* Check the saved diff, including for citation errors caused by a removed reference that was used elsewhere.
+* Work at a pace that lets you review each article. See [[Wikipedia:Bot policy#Bot-like editing|bot-like editing]].
+
+== Limitations ==
+* Red links produced by templates such as {{tl|ill}} are not changed.
+* If the link check fails, red links are left as written and a warning is shown.
+* Decisions are not saved. Loading another article discards them.
+* '''Update''' is cancelled if any of the five fields changed after you loaded the article.
+* Tested mainly on simulated data. Please report problems on [[User talk:Widgetkid]].
+
+== Change log ==
+* '''v1.1''' (December 29, 2026): Preselected decisions, mention counts, '''Random''' button, '''📑''' buttons to show a mention in the article, edit summaries that link here, blue color schemes.
+* '''v1.0''' (December 28, 2026): Initial version.
+
+[[Category:Wikipedia scripts]]
