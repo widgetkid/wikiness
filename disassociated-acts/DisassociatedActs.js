@@ -11,30 +11,39 @@
 
   // Colors and layout, limited to #da-app.
   const STYLES = `
-#da-app { max-width: 1000px; margin: auto; text-align: left; color: var(--color-base, #202122) }
-#da-app header { margin: 0 0 8px }
-#da-app section { border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 10px; margin: 12px 0; padding: 16px; background: var(--background-color-neutral-subtle, #f8f9fa); color: var(--color-base, #202122) }
+/* Blue palettes; which one applies follows Wikipedia's Color appearance setting. */
+#da-app { --bg: #f2f5f9; --text: #192b42; --head: #19385d; --card: #fff; --card-line: #d5dfeb; --item: #fbfcfe; --item-line: #c3d0e0; --field: #fff; --field-line: #aab9c9; --button: #155ca8; --muted: #54657a; --quote: #f1f5fa; --link: #155ca8; --red: #bf3c2c; --warn: #fdf2d5; --warn-line: #ab7f2a }
+html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --head: #0b213d; --card: #192638; --card-line: #33465f; --item: #1f2f45; --item-line: #47607f; --field: #101d2e; --field-line: #52647c; --button: #347bca; --muted: #adbed1; --quote: #25354a; --link: #83baff; --red: #fd7865; --warn: #453316; --warn-line: #f4ce69 }
+@media screen and (prefers-color-scheme: dark) { html.skin-theme-clientpref-os #da-app { --bg: #101722; --text: #e8eef8; --head: #0b213d; --card: #192638; --card-line: #33465f; --item: #1f2f45; --item-line: #47607f; --field: #101d2e; --field-line: #52647c; --button: #347bca; --muted: #adbed1; --quote: #25354a; --link: #83baff; --red: #fd7865; --warn: #453316; --warn-line: #f4ce69 } }
+#da-app { max-width: 1000px; margin: auto; text-align: left; background: var(--bg); color: var(--text); border-radius: 10px; overflow: hidden; padding-bottom: 1px }
+#da-app header { background: var(--head); color: #f3f7ff; padding: 16px; margin: 0 }
+#da-app header a { color: #cfe2ff; text-decoration: underline }
+#da-app section { border: 1px solid var(--card-line); border-radius: 10px; margin: 16px; padding: 18px; background: var(--card); color: var(--text) }
+#da-app a { color: var(--link) }
+#da-app a.new { color: var(--red) }
 #da-app h2 { border: 0; margin: 0; padding: 0; font-family: inherit; font-weight: 700; color: inherit }
 #da-app [hidden] { display: none }
-#da-app input, #da-app textarea, #da-app select, #da-app button { font: inherit; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color-base, #a2a9b1); background: var(--background-color-base, #fff); color: var(--color-base, #202122) }
+#da-app input, #da-app textarea, #da-app select { font: inherit; padding: 9px; border-radius: 6px; border: 1px solid var(--field-line); background: var(--field); color: var(--text) }
 #da-app textarea { width: 100%; box-sizing: border-box; min-height: 220px }
-#da-app button { background: var(--background-color-interactive, #eaecf0); cursor: pointer; font-weight: 600 }
+#da-app button { font: inherit; padding: 9px; border: 0; border-radius: 6px; background: var(--button); color: #fff; cursor: pointer }
 #da-app button:disabled { opacity: .6; cursor: default }
-#da-app button:focus-visible, #da-app select:focus-visible, #da-app input:focus-visible, #da-app a:focus-visible { outline: 2px solid var(--color-progressive, #36c) }
+#da-app button:focus-visible, #da-app select:focus-visible, #da-app input:focus-visible, #da-app a:focus-visible { outline: 3px solid #f4ce69 }
 #da-app label { font-weight: 600 }
 #da-app .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center }
-#da-app .muted { color: var(--color-subtle, #54595d) }
-#da-app .entry { border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 10px; background: var(--background-color-base, #fff); color: var(--color-base, #202122); padding: 14px; margin: 12px 0 }
+#da-app .muted { color: var(--muted) }
+#da-app .entry { border: 1px solid var(--item-line); border-radius: 10px; background: var(--item); color: var(--text); padding: 16px; margin: 14px 0 }
 #da-app .act-heading { display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; font-size: 17px; font-weight: 600 }
-#da-app .act-heading .muted { font-size: 14px; font-weight: 400 }
-#da-app .context { background: var(--background-color-neutral-subtle, #f8f9fa); color: var(--color-base, #202122); padding: 10px; margin: 8px 0; border-radius: 5px; overflow-wrap: anywhere }
+#da-app .act-heading .muted, #da-app .reason { font-size: 14px; font-weight: 400 }
+#da-app .act-heading .subject-count { margin-left: auto; text-align: right }
+#da-app .context { background: var(--quote); color: var(--text); padding: 10px; margin: 8px 0; border-radius: 5px; overflow-wrap: anywhere }
 #da-app .context mark { background: #ffe18a; color: #172334; font-weight: 700; padding: 0 2px }
-#da-app .warning { border: 2px solid var(--border-color-warning, #ab7f2a); border-radius: 8px; background: var(--background-color-warning-subtle, #fdf2d5); color: var(--color-base, #202122); padding: 10px 14px; margin: 12px 0; font-weight: 700 }
+#da-app .warning { border: 2px solid var(--warn-line); border-radius: 8px; background: var(--warn); color: var(--text); padding: 10px 14px; margin: 12px 0; font-weight: 700 }
 #da-app .compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px }
 @media (max-width: 600px) { #da-app .compare { grid-template-columns: minmax(0, 1fr) } }
 #da-app .bar { display: flex; gap: 8px; align-items: center; min-height: 44px; margin-bottom: 6px }
 #da-app .bar label { margin-right: auto }
-#da-next { margin-left: auto }
+#da-random { margin-left: auto }
+#da-app .show-mention { white-space: nowrap; font-weight: 600 }
 #da-status { padding: 8px 0 }
 #da-params { overflow-wrap: anywhere }
 #da-notices, #da-action { grid-column: 1 / -1 }
@@ -47,8 +56,7 @@
 <header>Review and replace the deprecated <code>associated_acts</code> parameter in musical artist infoboxes. <a href="/wiki/User:Widgetkid/DisassociatedActs">Documentation</a></header>
 <main>
   <section>
-    <div class="row"><label for="da-title">Article</label><input id="da-title" autocomplete="off" placeholder="Wikipedia article title"><button id="da-load">Load from Wikipedia</button><a id="da-link" target="_blank" rel="noopener"></a><a id="da-edit" target="_blank" rel="noopener"></a><button id="da-next" type="button" disabled>Next: finding…</button></div>
-    <p class="muted">Loads public Wikipedia wikitext. No account or editing permissions required.</p>
+    <div class="row"><label for="da-title">Article</label><input id="da-title" autocomplete="off" placeholder="Wikipedia article title"><button id="da-load">Load from Wikipedia</button><a id="da-link" target="_blank" rel="noopener"></a><a id="da-edit" target="_blank" rel="noopener"></a><button id="da-random" type="button">Random</button><button id="da-next" type="button" disabled>Next: finding…</button></div>
     <div id="da-status" aria-live="polite"></div>
   </section>
   <section id="da-results" hidden>
@@ -504,6 +512,49 @@
       return types
     }
 
+    const CATEGORY = 'Category:Pages using infobox musical artist with associated acts';
+    const baseName = title => title.replace(/\s*\([^)]*\)$/, '');
+
+    // How often the subject's name appears in an act's article, ignoring references and comments.
+    function countMentions(text, name) {
+      const clean = text.replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>/gi, ' ');
+      const pattern = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return (clean.match(new RegExp('(?<![\\p{L}\\p{N}])' + pattern + '(?![\\p{L}\\p{N}])', 'giu')) || []).length
+    }
+
+    // Does an infobox list name the subject, by link to its article or by exact unlinked name?
+    function listsSubject(value, title) {
+      const tidy = x => { const t = x.replaceAll('_', ' ').split('#')[0].trim(); return t.charAt(0).toUpperCase() + t.slice(1) };
+      return acts(filled(value) ? value : '').some(v => {
+        const link = linkTarget(bare(v));
+        return link ? tidy(link) === tidy(title) : plain(bare(v)) === baseName(title)
+      })
+    }
+
+    // Preselects a decision, using only what an infobox states outright.
+    function suggest(entry, subject, title, params, actText) {
+      // Rule A: already in a destination field. It overrides every other rule.
+      const present = fields.find(f => acts(filled(params[f]) ? params[f] : '').some(v => sameAct(entry.value, v, entry.health?.redirect)));
+      if (present) return { decision: 'delete', reason: 'Rule A: already in ' + present + '.' };
+      const found = [];
+      // A redirect may lead to a different subject, so its article is not used as evidence.
+      if (actText && !entry.health?.redirect) {
+        let box = {};
+        try { box = fieldValues(infobox(actText).text) } catch (e) {}
+        const rule = (letter, type, param, decision) => {
+          if (subject.type === type && listsSubject(box[param], title)) found.push({ letter, decision, reason: 'Rule ' + letter + ': ' + entry.name + ' lists ' + baseName(title) + ' in ' + param + '.' })
+        };
+        rule('B', 'Person', 'current_members', 'current_member_of');
+        rule('C', 'Person', 'past_members', 'past_member_of');
+        rule('D', 'Group', 'spinoff_of', 'spinoffs');
+        rule('E', 'Group', 'spinoffs', 'spinoff_of');
+        if (subject.type === 'Person' && entry.type.type === 'Person') found.push({ letter: 'F', decision: 'delete', reason: 'Rule F: both are people.' })
+      }
+      if (!found.length) return { decision: 'delete', reason: 'No evidence found.' };
+      if (new Set(found.map(f => f.decision)).size > 1) return { decision: 'delete', reason: 'Conflicting evidence (rules ' + found.map(f => f.letter).join(', ') + '), left on Delete.' };
+      return found[0]
+    }
+
     // Main analysis: reads the infobox, extracts acts and checks links and types. Draws nothing, so it can run ahead.
     async function analyze(text, title, revision) {
       const box = infobox(text),
@@ -544,6 +595,20 @@
         const type = typeFromArticle(text, [...text.matchAll(/\[\[\s*(Category:[^\]|]+)/gi)].map(m => m[1].trim()));
         subject = type ? { type, source: 'the article' } : { type: 'Unknown' }
       }
+      // Read each act's article for the mention count and the preselect rules.
+      const pageOf = e => e.health && !e.health.missing && !e.health.disambiguation ? e.health.title : '';
+      let pages = {};
+      try {
+        for (const b of batches([...new Set(entries.map(pageOf).filter(Boolean))])) {
+          Object.assign(pages, (await api({ action: 'query', titles: b.join('|'), prop: 'revisions', rvprop: 'content', rvslots: 'main' })).pages)
+        }
+      } catch (e) { pages = {} }
+      for (const e of entries) {
+        const actText = pages[pageOf(e)]?.revisions?.[0].slots.main.content;
+        e.count = actText && title ? countMentions(actText, baseName(title)) : null;
+        Object.assign(e, suggest(e, subject, title, params, actText));
+        if (pageOf(e) && !actText) e.reason += ' The act’s article could not be checked.'
+      }
       const red = new Set(Object.keys(found).filter(t => found[t].missing && !found[t].redirect));
       return { text, title, revision, raw, params, entries, subject, warning, red }
     }
@@ -581,7 +646,7 @@
       // The associated_acts value on one line.
       byId('params').textContent = 'associated_acts (raw): ' + raw.replace(/\s*\n\s*/g, ' ');
       // One card per act: link, type, flags, mentions, decision menu and notes.
-      byId('entries').innerHTML = entries.map(e => '<div class="entry" data-id="' + e.id + '"><div class="act-heading">' + badge(e.type) + ' ' + actName(e) + ' ' + flags(e) + ' <span class="muted">· ' + e.snippets.length + ' mentions found outside infobox</span></div>' + e.snippets.map(s => '<div class="context">' + highlight(s, e.name) + '</div>').join('') + '<div class="row"><label>Decision <select class="decision"><option value="delete">Delete</option>' + fields.map(f => '<option value="' + f + '">Move to ' + f + (usual.includes(f) ? '' : ' (unusual)') + '</option>').join('') + '</select></label></div></div>').join('');
+      byId('entries').innerHTML = entries.map(e => '<div class="entry" data-id="' + e.id + '"><div class="act-heading">' + badge(e.type) + ' ' + actName(e) + ' ' + flags(e) + ' <span class="muted">· ' + e.snippets.length + ' mentions found outside infobox</span>' + (e.count === null ? '' : '<span class="muted subject-count">' + e.count + (e.count === 1 ? ' mention' : ' mentions') + ' of ' + escape(baseName(title)) + ' in ' + (e.health.redirect ? escape(e.health.title) : 'this article') + '</span>') + '</div>' + e.snippets.map(s => '<div class="context">' + highlight(s, e.name) + (title ? ' <a class="show-mention" target="_blank" rel="noopener" href="' + wikiUrl(title) + '#dafind=' + encodeURIComponent(JSON.stringify([e.name, s])) + '">Show in article ↗</a>' : '') + '</div>').join('') + '<div class="row"><label>Decision <select class="decision"><option value="delete">Delete</option>' + fields.map(f => '<option value="' + f + '"' + (e.decision === f ? ' selected' : '') + '>Move to ' + f + (usual.includes(f) ? '' : ' (unusual)') + '</option>').join('') + '</select></label><span class="muted reason">' + escape(e.reason) + '</span></div></div>').join('');
       byId('current').value = asWikitext(params, ['associated_acts', ...fields]);
       updateFuture();
       showLink(title);
@@ -607,11 +672,13 @@
         const data = await promise;
         if (id !== request) return;
         byId('title').value = data.title;
-        render(data)
+        render(data);
+        lineUp({ title: data.title, text: data.text })
       } catch (e) {
         if (id !== request) return;
         showLink(title);
-        byId('status').textContent = 'Load failed: ' + e.message
+        byId('status').textContent = 'Load failed: ' + e.message;
+        lineUp({ title })
       }
     }
     const prepare = async title => {
@@ -619,53 +686,91 @@
       return analyze(page.text, page.title, page.revision)
     };
 
-    // Work queue: category order from the start, articles only, kept in memory for this visit.
-    let queue = [], position = {}, finished = false, upcoming = null, run = 0;
-    const seen = new Set();
+    // Work queue: "Next" is the article that follows the loaded one in category order.
+    let upcoming = null, run = 0;
+    const members = params => api({ action: 'query', list: 'categorymembers', cmtitle: CATEGORY, cmnamespace: '0', cmtype: 'page', cmsort: 'sortkey', cmlimit: '50', ...params });
 
-    // Finds the next article and preloads it, skipping any that no longer have the parameter.
-    async function lineUp() {
+    // Where an article sits in the category. A page no longer listed is placed by its sort key or title.
+    async function positionOf(after) {
+      const d = await api({ action: 'query', titles: after.title, prop: 'categories', clcategories: CATEGORY, clprop: 'sortkey' });
+      const hex = Object.values(d.pages)[0]?.categories?.[0]?.sortkey;
+      if (hex) return { cmstarthexsortkey: hex };
+      const sort = /\{\{\s*DEFAULTSORT\s*:\s*([^}|]+)/i.exec(after.text || '');
+      return { cmstartsortkeyprefix: sort ? sort[1].trim() : after.title }
+    }
+
+    // Finds and preloads the following article, skipping any without the parameter.
+    async function lineUp(after) {
       const id = ++run;
       upcoming = null;
       byId('next').disabled = true;
       byId('next').textContent = 'Next: finding…';
       try {
-        while (id === run) {
-          queue = queue.filter(t => !seen.has(t));
-          if (!queue.length) {
-            if (finished) { byId('next').textContent = 'Queue finished'; return }
-            const d = await api({ action: 'query', list: 'categorymembers', cmtitle: 'Category:Pages using infobox musical artist with associated acts', cmnamespace: '0', cmtype: 'page', cmlimit: '50', ...position });
-            if (id !== run) return;
-            queue = d.members.map(m => m.title);
-            position = d.next || {};
-            finished = !d.next;
-            continue
-          }
-          const title = queue[0], promise = prepare(title);
-          try { await promise } catch (e) {
-            if (e.skip) { seen.add(title); continue }
-          }
+        const start = after ? await positionOf(after) : {};
+        let more = {}, first = true;
+        do {
+          const d = await members({ ...start, ...more });
           if (id !== run) return;
-          upcoming = { title, promise };
-          byId('next').textContent = 'Next: ' + title;
-          byId('next').disabled = false;
-          return
-        }
+          let titles = d.members.map(m => m.title);
+          // Drop the loaded article and anything listed ahead of it with the same sort key.
+          if (first && after) titles = titles.slice(titles.indexOf(after.title) + 1);
+          first = false;
+          for (const title of titles) {
+            const promise = prepare(title);
+            try { await promise } catch (e) {
+              if (e.skip) continue
+            }
+            if (id !== run) return;
+            upcoming = { title, after, promise };
+            byId('next').textContent = 'Next: ' + title;
+            byId('next').disabled = false;
+            return
+          }
+          more = d.next
+        } while (more);
+        byId('next').textContent = 'Queue finished'
       } catch (e) {
         if (id !== run) return;
+        upcoming = null;
         byId('next').textContent = 'Retry queue';
         byId('next').disabled = false;
+        byId('next').onretry = after;
         byId('status').textContent = 'Queue failed: ' + e.message
       }
     }
-    // "Next" button: show the preloaded article, then preload the one after it.
+    // "Next" button: show the preloaded article.
     byId('next').onclick = () => {
-      if (!upcoming) return lineUp();
+      if (!upcoming) return lineUp(byId('next').onretry);
       const { title, promise } = upcoming;
-      seen.add(title);
-      byId('title').value = title;
-      show(promise, title);
-      lineUp()
+      byId('next').disabled = true;
+      show(promise, title)
+    };
+    // "Random" button: jump to a random point in the category.
+    byId('random').onclick = async () => {
+      const before = request, current = byId('title').value.trim();
+      const letter = () => String.fromCharCode(65 + Math.floor(Math.random() * 26));
+      byId('random').disabled = true;
+      byId('status').textContent = 'Finding a random article…';
+      try {
+        for (let attempt = 0; attempt < 10; attempt++) {
+          let d = await members({ cmstartsortkeyprefix: letter() + letter() });
+          if (!d.members.length) d = await members({});
+          const titles = d.members.map(m => m.title).filter(t => t !== current);
+          if (!titles.length) continue;
+          const title = titles[Math.floor(Math.random() * titles.length)], promise = prepare(title);
+          try { await promise } catch (e) {
+            if (e.skip) continue
+          }
+          // Something else was loaded while we were looking.
+          if (request !== before) return;
+          return show(promise, title)
+        }
+        byId('status').textContent = 'No random article found. Try again.'
+      } catch (e) {
+        byId('status').textContent = 'Random failed: ' + e.message
+      } finally {
+        byId('random').disabled = false
+      }
     };
     // Enter in the Article box does the same as the Load button.
     byId('title').onkeydown = event => {
@@ -675,12 +780,11 @@
     byId('load').onclick = () => {
       const title = byId('title').value.trim();
       if (!title) { byId('status').textContent = 'Enter an article title'; return }
-      show(prepare(title), title);
-      if (upcoming && upcoming.title === title) { seen.add(title); lineUp() }
+      show(prepare(title), title)
     };
-    // Start with no article shown; get the first queued one ready.
+    // Start with no article shown; get the first one in the category ready.
     byId('title').value = '';
-    lineUp();
+    lineUp(null);
     // Saves under your account after confirmation. No job = remove associated_acts; a job = apply Future state.
     function save(job, boxId) {
       const article = state, title = article.title, box = byId(boxId);
@@ -712,7 +816,9 @@
           if (!yes) return $.Deferred().reject('cancelled').promise();
           return {
             text: after,
-            summary: (job ? 'Replaced' : 'Removed') + ' deprecated associated_acts infobox parameter',
+            summary: (job && fields.some(f => acts(job.future[f] || '').length > acts(job.expected[f] || '').length)
+              ? 'Moved deprecated associated_acts values to current infobox parameters'
+              : 'Removed deprecated associated_acts infobox parameter') + ' using [[User:Widgetkid/DisassociatedActs|DisassociatedActs]]',
             assert: 'user',
             watchlist: 'nochange'
           }
@@ -855,7 +961,59 @@
     }
   }
 
+  // Article pages opened from a "Show in article" link: highlight the name and scroll to that passage.
+  function showMention() {
+    let name, snippet;
+    try { [name, snippet] = JSON.parse(decodeURIComponent(location.hash.slice('#dafind='.length))) } catch (e) { return }
+    const root = document.querySelector('#mw-content-text');
+    if (!root || !name) return;
+    // Gather the visible text outside the infobox, remembering where each piece sits.
+    const walker = document.createTreeWalker(root, 4);
+    const nodes = [];
+    let text = '';
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement.closest('.infobox, style, script')) continue;
+      nodes.push({ node, start: text.length });
+      text += node.nodeValue
+    }
+    const lower = text.toLowerCase(), needle = name.toLowerCase(), hits = [];
+    for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, at + needle.length)) hits.push(at);
+    if (!hits.length) return mw.notify('"' + name + '" is not visible in the article text. It may only be in the wikitext.');
+    // The wikitext differs from the page, so pick the mention sharing the most nearby words.
+    const words = s => new Set(s.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []);
+    const wanted = words(snippet);
+    // Words closer to the name count for more.
+    const score = at => {
+      const from = Math.max(0, at - 150);
+      let total = 0;
+      for (const m of text.slice(from, at + needle.length + 180).toLowerCase().matchAll(/[\p{L}\p{N}]{4,}/gu)) {
+        if (wanted.has(m[0])) total += 1 / (1 + Math.abs(from + m.index - at) / 40)
+      }
+      return total
+    };
+    const best = hits.reduce((a, b) => score(b) > score(a) ? b : a);
+    let target;
+    // Work from the end so earlier positions stay valid while text is split.
+    for (let n = nodes.length - 1; n >= 0; n--) {
+      const { node, start } = nodes[n], length = node.nodeValue.length;
+      for (let h = hits.length - 1; h >= 0; h--) {
+        const from = Math.max(0, hits[h] - start), to = Math.min(length, hits[h] + needle.length - start);
+        if (from >= to) continue;
+        const part = node.splitText(from);
+        part.splitText(to - from);
+        const mark = document.createElement('mark');
+        mark.style.cssText = hits[h] === best ? 'background:#ff9f1c;color:#111;outline:3px solid #ff9f1c' : 'background:#ffe18a;color:#111';
+        part.replaceWith(mark);
+        mark.append(part);
+        if (hits[h] === best) target = mark
+      }
+    }
+    target?.scrollIntoView({ block: 'center' })
+  }
+
   mw.loader.using(['mediawiki.api', 'mediawiki.util', 'oojs-ui-windows']).then(() => {
+    if (mw.config.get('wgAction') === 'view' && location.hash.startsWith('#dafind=')) $(showMention);
     mw.util.addPortletLink('p-tb', mw.util.getUrl(PAGE), 'DisassociatedActs', 't-disassociatedacts');
     if (mw.config.get('wgCanonicalSpecialPageName') === 'Blankpage' && mw.config.get('wgTitle').endsWith('/DisassociatedActs')) $(start);
   });
