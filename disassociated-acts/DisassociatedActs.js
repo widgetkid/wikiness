@@ -11,226 +11,40 @@
 
   // Colors and layout, limited to #da-app.
   const STYLES = `
-#da-app {
-    font: 15px system-ui;
-    background: #f2f5f9;
-    color: #192b42;
-    margin: 0
-  }
-#da-app header {
-    background: #19385d;
-    color: white;
-    padding: 24px
-  }
-#da-app main {
-    max-width: 1000px;
-    margin: auto;
-    padding: 16px
-  }
-#da-app section {
-    background: white;
-    border: 1px solid #d5dfeb;
-    border-radius: 10px;
-    margin: 16px 0;
-    padding: 18px
-  }
-#da-app input, #da-app textarea, #da-app select, #da-app button {
-    font: inherit;
-    padding: 9px;
-    border-radius: 6px
-  }
-#da-app input, #da-app textarea, #da-app select {
-    border: 1px solid #aab9c9
-  }
-#da-app textarea {
-    width: 100%;
-    box-sizing: border-box;
-    min-height: 140px
-  }
-#da-app button {
-    background: #155ca8;
-    color: white;
-    border: 0;
-    cursor: pointer
-  }
-#da-app button:focus-visible, #da-app select:focus-visible {
-    outline: 3px solid orange
-  }
-#da-app .act-heading {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    align-items: baseline;
-    font-size: 17px;
-    font-weight: 600
-  }
-#da-app .act-heading .muted {
-    font-size: 14px;
-    font-weight: 400
-  }
-#da-app .entry {
-    border-top: 1px solid #dae1ea;
-    padding: 14px 0
-  }
-#da-app .row {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center
-  }
-#da-app .muted {
-    color: #54657a
-  }
-#da-app .raw-value {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    background: #f1f5fa;
-    padding: 10px;
-    border-radius: 5px
-  }
-#da-app .context mark {
-    background: #ffe18a;
-    color: #172334;
-    font-weight: 750;
-    border-radius: 2px;
-    padding: 0 2px
-  }
-#da-app .context {
-    background: #f1f5fa;
-    padding: 10px;
-    margin: 8px 0;
-    overflow-wrap: anywhere
-  }
-#da-app a {
-    color: #155ca8
-  }
-#da-app #da-status {
-    padding: 8px
-  }
-#da-app label {
-    font-weight: 600
-  }
-#da-app {
-    background: #101722;
-    color: #e8eef8
-  }
-#da-app header {
-    background: #0b213d;
-    color: #f3f7ff
-  }
-#da-app section {
-    background: #192638;
-    border-color: #33465f
-  }
-#da-app input, #da-app textarea, #da-app select {
-    background: #101d2e;
-    color: #edf3fa;
-    border-color: #52647c
-  }
-#da-app button {
-    background: #347bca;
-    color: white
-  }
-#da-app .muted {
-    color: #adbed1
-  }
-#da-app .context, #da-app .raw-value {
-    background: #25354a;
-    color: #edf3fa
-  }
-#da-app .context mark {
-    background: #f4ce69;
-    color: #142033
-  }
-#da-app a {
-    color: #83baff
-  }
-#da-app.light {
-    background: #f2f5f9;
-    color: #192b42
-  }
-#da-app.light header {
-    background: #19385d;
-    color: white
-  }
-#da-app.light section {
-    background: white;
-    border-color: #d5dfeb
-  }
-#da-app.light input, #da-app.light textarea, #da-app.light select {
-    background: white;
-    color: #192b42;
-    border-color: #aab9c9
-  }
-#da-app.light button {
-    background: #155ca8;
-    color: white
-  }
-#da-app.light .muted {
-    color: #54657a
-  }
-#da-app.light .context, #da-app.light .raw-value {
-    background: #f1f5fa;
-    color: #192b42
-  }
-#da-app.light a {
-    color: #155ca8
-  }
-#da-app #da-theme {
-    margin-left: auto;
-    background: #385879;
-    border: 1px solid #7790ad
-  }
-#da-app.light #da-theme {
-    background: #e6eff9;
-    color: #163958
-  }
-#da-app button:focus-visible, #da-app a:focus-visible, #da-app input:focus-visible {
-    outline: 3px solid #f4ce69
-  }
-#da-app .entry {
-    border: 1px solid #47607f;
-    border-radius: 10px;
-    background: #1f2f45;
-    padding: 16px;
-    margin: 14px 0
-  }
-#da-app.light .entry {
-    background: #fbfcfe;
-    border-color: #c3d0e0
-  }
-#da-app #da-removed:not(:empty) {
-    background: #25354a;
-    border-radius: 6px;
-    padding: 10px
-  }
-#da-app.light #da-removed:not(:empty) {
-    background: #f1f5fa
-  }
-#da-app button:disabled {opacity:.6;cursor:default}
-#da-app #da-next {margin-left:auto}
-#da-app #da-params {overflow-wrap:anywhere}
-#da-app .act-heading a.red {color:#fd7865}
-#da-app.light .act-heading a.red {color:#bf3c2c}
-#da-app .compare {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media (max-width:600px){
-#da-app .compare {grid-template-columns:minmax(0,1fr)}}
-#da-app .bar {display:flex;gap:8px;align-items:center;min-height:44px;margin-bottom:6px}
-#da-app .bar label {margin-right:auto}
-#da-app #da-action {grid-column:1/-1}
-#da-app .compare textarea {min-height:220px}
-#da-app #da-notices {grid-column:1/-1;white-space:pre-line}
-#da-app { border-radius: 10px; overflow: hidden; text-align: left }
-#da-app h1, #da-app h2 { border: 0; margin: 0; padding: 0; font-family: inherit; font-weight: 700; color: inherit }
+#da-app { max-width: 1000px; margin: auto; text-align: left; color: var(--color-base, #202122) }
+#da-app header { margin: 0 0 8px }
+#da-app section { border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 10px; margin: 12px 0; padding: 16px; background: var(--background-color-neutral-subtle, #f8f9fa); color: var(--color-base, #202122) }
+#da-app h2 { border: 0; margin: 0; padding: 0; font-family: inherit; font-weight: 700; color: inherit }
 #da-app [hidden] { display: none }
+#da-app input, #da-app textarea, #da-app select, #da-app button { font: inherit; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color-base, #a2a9b1); background: var(--background-color-base, #fff); color: var(--color-base, #202122) }
+#da-app textarea { width: 100%; box-sizing: border-box; min-height: 220px }
+#da-app button { background: var(--background-color-interactive, #eaecf0); cursor: pointer; font-weight: 600 }
+#da-app button:disabled { opacity: .6; cursor: default }
+#da-app button:focus-visible, #da-app select:focus-visible, #da-app input:focus-visible, #da-app a:focus-visible { outline: 2px solid var(--color-progressive, #36c) }
+#da-app label { font-weight: 600 }
+#da-app .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center }
+#da-app .muted { color: var(--color-subtle, #54595d) }
+#da-app .entry { border: 1px solid var(--border-color-subtle, #c8ccd1); border-radius: 10px; background: var(--background-color-base, #fff); color: var(--color-base, #202122); padding: 14px; margin: 12px 0 }
+#da-app .act-heading { display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; font-size: 17px; font-weight: 600 }
+#da-app .act-heading .muted { font-size: 14px; font-weight: 400 }
+#da-app .context { background: var(--background-color-neutral-subtle, #f8f9fa); color: var(--color-base, #202122); padding: 10px; margin: 8px 0; border-radius: 5px; overflow-wrap: anywhere }
+#da-app .context mark { background: #ffe18a; color: #172334; font-weight: 700; padding: 0 2px }
+#da-app .warning { border: 2px solid var(--border-color-warning, #ab7f2a); border-radius: 8px; background: var(--background-color-warning-subtle, #fdf2d5); color: var(--color-base, #202122); padding: 10px 14px; margin: 12px 0; font-weight: 700 }
+#da-app .compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px }
+@media (max-width: 600px) { #da-app .compare { grid-template-columns: minmax(0, 1fr) } }
+#da-app .bar { display: flex; gap: 8px; align-items: center; min-height: 44px; margin-bottom: 6px }
+#da-app .bar label { margin-right: auto }
+#da-next { margin-left: auto }
+#da-status { padding: 8px 0 }
+#da-params { overflow-wrap: anywhere }
+#da-notices, #da-action { grid-column: 1 / -1 }
+#da-notices { white-space: pre-line }
 `;
 
   // The tool's page layout.
   const MARKUP = `
 <div id="da-app">
-<header>
-  <h1>Associated acts review</h1>
-  <div class="row"><span>Wikipedia musical artist infobox cleanup · V1 · read-only</span><button id="da-theme" type="button" aria-pressed="true">☀ Light mode</button></div>
-</header>
+<header>Review and replace the deprecated <code>associated_acts</code> parameter in musical artist infoboxes. <a href="/wiki/User:Widgetkid/DisassociatedActs">Documentation</a></header>
 <main>
   <section>
     <div class="row"><label for="da-title">Article</label><input id="da-title" autocomplete="off" placeholder="Wikipedia article title"><button id="da-load">Load from Wikipedia</button><a id="da-link" target="_blank" rel="noopener"></a><a id="da-edit" target="_blank" rel="noopener"></a><button id="da-next" type="button" disabled>Next: finding…</button></div>
@@ -244,6 +58,7 @@
     <div id="da-removed" role="status"></div>
     <p id="da-params" class="muted"></p>
     <div id="da-entries"></div>
+    <div id="da-warning" class="warning" role="status"></div>
     <div class="entry compare">
       <div>
         <div class="bar"><label for="da-current">Current state</label></div><textarea id="da-current" readonly></textarea></div>
@@ -254,7 +69,6 @@
       <div id="da-action" role="status"></div>
     </div>
   </section>
-  <section><b>V1 limitations:</b> This prototype handles common infobox and list syntax but not all nested wikitext. Verify extracted entries before using decisions. It does not edit Wikipedia or generate replacement wikitext. Rules and AI are reserved for later versions.</section>
 </main>
 </div>
 `;
@@ -269,12 +83,6 @@
     // byId(id) looks up an element of this tool; state holds the article currently being reviewed.
     const byId = x => document.getElementById('da-' + x);
     let state = null;
-    // Light/dark mode toggle.
-    byId('theme').addEventListener('click', () => {
-      const light = byId('app').classList.toggle('light');
-      byId('theme').textContent = light ? '☾ Dark mode' : '☀ Light mode';
-      byId('theme').setAttribute('aria-pressed', String(!light))
-    });
     // Replacement infobox parameters offered as decisions.
     const fields = ['current_member_of', 'past_member_of', 'spinoff_of', 'spinoffs'];
     // Makes text safe to insert as HTML.
@@ -596,6 +404,9 @@
       byId('future').value = asWikitext(values, fields);
       if (state.warning) notices.push(state.warning + ' Red links were not removed.');
       byId('action').textContent = '';
+      const deleting = state.entries.filter(e => e.decision === 'delete').length;
+      byId('warning').hidden = !deleting;
+      byId('warning').textContent = '⚠️ ' + deleting + ' of ' + state.entries.length + ' acts set to Delete: Update will remove them from the article.';
       byId('notices').textContent = notices.map(n => '⚠️ ' + n).join('\n')
     }
 
@@ -752,7 +563,7 @@
       if (!e.linked) return '<span>' + escape(e.name || e.value) + '</span>';
       // A redirect links to the redirect page itself, not its target.
       const url = e.health?.redirect ? wikiUrl(e.target).replace(/(#|$)/, '?redirect=no$1') : wikiUrl(e.target);
-      return '<a' + (e.health?.missing ? ' class="red"' : '') + ' target="_blank" rel="noopener" href="' + url + '" title="' + escape(e.target) + '">' + escape(e.name || e.value) + ' ↗</a>'
+      return '<a' + (e.health?.missing ? ' class="new"' : '') + ' target="_blank" rel="noopener" href="' + url + '" title="' + escape(e.target) + '">' + escape(e.name || e.value) + ' ↗</a>'
     }
 
     // Draws an analyzed article.
