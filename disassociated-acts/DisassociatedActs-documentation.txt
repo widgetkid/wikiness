@@ -14,9 +14,9 @@
 * '''Runs on Wikipedia:''' Opens at [[Special:BlankPage/DisassociatedActs]] and adds a link to the '''Tools''' menu.
 * '''Work queue:''' '''Next''' loads the article that follows the current one in category order. It is prepared in advance. '''Random''' jumps to a random article in the category. You can also type a title and press Enter.
 * '''Act cards:''' Each associated act gets its own card with its link and up to four mentions from the article text.
-* '''Show in article:''' Opens the article in a new tab, highlights the name and scrolls to that mention.
+* '''📑 Show in article:''' Opens the article in a new tab, highlights the name and scrolls to that mention.
 * '''Mention count:''' Shows how often the subject is named in each act's article.
-* '''Preselected decisions:''' Suggests a choice where an infobox states the relationship, and shows the rule used.
+* '''Preselected decisions:''' Suggests a choice where an infobox states the relationship, and shows the reason.
 * '''Type badges:''' 🧑 person, 🧑‍🤝‍🧑 group or ❓ unknown, based on Wikidata or the article.
 * '''Link flags:''' ↪️ redirect, 🔱 disambiguation page, ❌ red link, 🤷 unlinked name.
 * '''Current and Future state:''' Compare the infobox fields before and after. You can edit the Future state by hand; changing a drop-down overwrites those edits.
@@ -91,7 +91,7 @@ If an act fits none of these, delete it.
 * Tested mainly on simulated data. Please report problems on [[User talk:Widgetkid]].
 
 == Change log ==
-* '''v1.1''' (December 29, 2026): Preselected decisions, mention counts, '''Random''' button, '''Show in article''' links, edit summaries that link here, blue color schemes.
+* '''v1.1''' (December 29, 2026): Preselected decisions, mention counts, '''Random''' button, '''📑''' buttons to show a mention in the article, edit summaries that link here, blue color schemes.
 * '''v1.0''' (December 28, 2026): Initial version.
 
 [[Category:Wikipedia scripts]]

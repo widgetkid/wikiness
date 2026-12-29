@@ -33,7 +33,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
 #da-app .muted { color: var(--muted) }
 #da-app .entry { border: 1px solid var(--item-line); border-radius: 10px; background: var(--item); color: var(--text); padding: 16px; margin: 14px 0 }
 #da-app .act-heading { display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; font-size: 17px; font-weight: 600 }
-#da-app .act-heading .muted, #da-app .reason { font-size: 14px; font-weight: 400 }
+#da-app .act-heading .muted { font-size: 14px; font-weight: 400 }
 #da-app .act-heading .subject-count { margin-left: auto; text-align: right }
 #da-app .context { background: var(--quote); color: var(--text); padding: 10px; margin: 8px 0; border-radius: 5px; overflow-wrap: anywhere }
 #da-app .context mark { background: #ffe18a; color: #172334; font-weight: 700; padding: 0 2px }
@@ -43,7 +43,11 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
 #da-app .bar { display: flex; gap: 8px; align-items: center; min-height: 44px; margin-bottom: 6px }
 #da-app .bar label { margin-right: auto }
 #da-random { margin-left: auto }
-#da-app .show-mention { white-space: nowrap; font-weight: 600 }
+#da-app .mention { display: flex; gap: 8px; align-items: center; margin: 8px 0 }
+#da-app .mention .context { flex: 1; min-width: 0; margin: 0 }
+#da-app a.show-mention { padding: 9px; border-radius: 6px; background: var(--button); color: #fff; line-height: normal; text-decoration: none }
+#da-app .pill { border: 1px solid var(--link); border-radius: 999px; padding: 3px 12px; color: var(--link); font-size: 14px; font-weight: 600 }
+#da-app .no-evidence { font-size: 12px }
 #da-status { padding: 8px 0 }
 #da-params { overflow-wrap: anywhere }
 #da-notices, #da-action { grid-column: 1 / -1 }
@@ -535,23 +539,23 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     function suggest(entry, subject, title, params, actText) {
       // Rule A: already in a destination field. It overrides every other rule.
       const present = fields.find(f => acts(filled(params[f]) ? params[f] : '').some(v => sameAct(entry.value, v, entry.health?.redirect)));
-      if (present) return { decision: 'delete', reason: 'Rule A: already in ' + present + '.' };
+      if (present) return { decision: 'delete', reason: 'Already in ' + present + '.' };
       const found = [];
       // A redirect may lead to a different subject, so its article is not used as evidence.
       if (actText && !entry.health?.redirect) {
         let box = {};
         try { box = fieldValues(infobox(actText).text) } catch (e) {}
         const rule = (letter, type, param, decision) => {
-          if (subject.type === type && listsSubject(box[param], title)) found.push({ letter, decision, reason: 'Rule ' + letter + ': ' + entry.name + ' lists ' + baseName(title) + ' in ' + param + '.' })
+          if (subject.type === type && listsSubject(box[param], title)) found.push({ letter, decision, reason: entry.name + ' lists ' + baseName(title) + ' in ' + param + '.' })
         };
         rule('B', 'Person', 'current_members', 'current_member_of');
         rule('C', 'Person', 'past_members', 'past_member_of');
         rule('D', 'Group', 'spinoff_of', 'spinoffs');
         rule('E', 'Group', 'spinoffs', 'spinoff_of');
-        if (subject.type === 'Person' && entry.type.type === 'Person') found.push({ letter: 'F', decision: 'delete', reason: 'Rule F: both are people.' })
+        if (subject.type === 'Person' && entry.type.type === 'Person') found.push({ letter: 'F', decision: 'delete', reason: 'Both are people.' })
       }
       if (!found.length) return { decision: 'delete', reason: 'No evidence found.' };
-      if (new Set(found.map(f => f.decision)).size > 1) return { decision: 'delete', reason: 'Conflicting evidence (rules ' + found.map(f => f.letter).join(', ') + '), left on Delete.' };
+      if (new Set(found.map(f => f.decision)).size > 1) return { decision: 'delete', reason: 'Conflicting evidence, left on Delete.' };
       return found[0]
     }
 
@@ -646,7 +650,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       // The associated_acts value on one line.
       byId('params').textContent = 'associated_acts (raw): ' + raw.replace(/\s*\n\s*/g, ' ');
       // One card per act: link, type, flags, mentions, decision menu and notes.
-      byId('entries').innerHTML = entries.map(e => '<div class="entry" data-id="' + e.id + '"><div class="act-heading">' + badge(e.type) + ' ' + actName(e) + ' ' + flags(e) + ' <span class="muted">· ' + e.snippets.length + ' mentions found outside infobox</span>' + (e.count === null ? '' : '<span class="muted subject-count">' + e.count + (e.count === 1 ? ' mention' : ' mentions') + ' of ' + escape(baseName(title)) + ' in ' + (e.health.redirect ? escape(e.health.title) : 'this article') + '</span>') + '</div>' + e.snippets.map(s => '<div class="context">' + highlight(s, e.name) + (title ? ' <a class="show-mention" target="_blank" rel="noopener" href="' + wikiUrl(title) + '#dafind=' + encodeURIComponent(JSON.stringify([e.name, s])) + '">Show in article ↗</a>' : '') + '</div>').join('') + '<div class="row"><label>Decision <select class="decision"><option value="delete">Delete</option>' + fields.map(f => '<option value="' + f + '"' + (e.decision === f ? ' selected' : '') + '>Move to ' + f + (usual.includes(f) ? '' : ' (unusual)') + '</option>').join('') + '</select></label><span class="muted reason">' + escape(e.reason) + '</span></div></div>').join('');
+      byId('entries').innerHTML = entries.map(e => '<div class="entry" data-id="' + e.id + '"><div class="act-heading">' + badge(e.type) + ' ' + actName(e) + ' ' + flags(e) + ' <span class="muted">· ' + e.snippets.length + ' mentions found outside infobox</span>' + (e.count === null ? '' : '<span class="muted subject-count">' + e.count + (e.count === 1 ? ' mention' : ' mentions') + ' of ' + escape(baseName(title)) + ' in ' + (e.health.redirect ? escape(e.health.title) : 'this article') + '</span>') + '</div>' + e.snippets.map(s => '<div class="mention"><div class="context">' + highlight(s, e.name) + '</div>' + (title ? '<a class="show-mention" target="_blank" rel="noopener" title="Show in article" aria-label="Show in article" href="' + wikiUrl(title) + '#dafind=' + encodeURIComponent(JSON.stringify([e.name, s])) + '">📑</a>' : '') + '</div>').join('') + '<div class="row"><label>Decision <select class="decision"><option value="delete">Delete</option>' + fields.map(f => '<option value="' + f + '"' + (e.decision === f ? ' selected' : '') + '>Move to ' + f + (usual.includes(f) ? '' : ' (unusual)') + '</option>').join('') + '</select></label><span class="' + (e.reason.startsWith('No evidence found.') ? 'muted no-evidence' : 'pill') + '">' + escape(e.reason) + '</span></div></div>').join('');
       byId('current').value = asWikitext(params, ['associated_acts', ...fields]);
       updateFuture();
       showLink(title);
