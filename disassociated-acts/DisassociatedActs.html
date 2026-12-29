@@ -1,0 +1,977 @@
+<!doctype html>
+<!--
+  DisassociatedActs.html
+  Reviews the deprecated associated_acts parameter of Infobox musical artist:
+  load an article, check each act and its mentions, record decisions, and remove the parameter.
+  Saving to Wikipedia requires the DisassociatedActs.js user script.
+  split(), infobox() and parseFuture() are duplicated there: change both files together.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Associated acts review</title>
+<style>
+  /* Base layout and controls (light colors). */
+  body {
+    font: 15px system-ui;
+    background: #f2f5f9;
+    color: #192b42;
+    margin: 0
+  }
+
+  header {
+    background: #19385d;
+    color: white;
+    padding: 24px
+  }
+
+  main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 16px
+  }
+
+  section {
+    background: white;
+    border: 1px solid #d5dfeb;
+    border-radius: 10px;
+    margin: 16px 0;
+    padding: 18px
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    padding: 9px;
+    border-radius: 6px
+  }
+
+  input,
+  textarea,
+  select {
+    border: 1px solid #aab9c9
+  }
+
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 140px
+  }
+
+  button {
+    background: #155ca8;
+    color: white;
+    border: 0;
+    cursor: pointer
+  }
+
+  button:focus-visible,
+  select:focus-visible {
+    outline: 3px solid orange
+  }
+
+  /* Act cards: heading, rows, text and mention snippets. */
+  .act-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: baseline;
+    font-size: 17px;
+    font-weight: 600
+  }
+
+  .act-heading .muted {
+    font-size: 14px;
+    font-weight: 400
+  }
+
+  .entry {
+    border-top: 1px solid #dae1ea;
+    padding: 14px 0
+  }
+
+  .row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center
+  }
+
+  .muted {
+    color: #54657a
+  }
+
+  .raw-value {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #f1f5fa;
+    padding: 10px;
+    border-radius: 5px
+  }
+
+  .context mark {
+    background: #ffe18a;
+    color: #172334;
+    font-weight: 750;
+    border-radius: 2px;
+    padding: 0 2px
+  }
+
+  .context {
+    background: #f1f5fa;
+    padding: 10px;
+    margin: 8px 0;
+    overflow-wrap: anywhere
+  }
+
+  a {
+    color: #155ca8
+  }
+
+  #status {
+    padding: 8px
+  }
+
+  label {
+    font-weight: 600
+  }
+
+  /* Dark theme (the default): overrides the colors above. */
+  body {
+    background: #101722;
+    color: #e8eef8
+  }
+
+  header {
+    background: #0b213d;
+    color: #f3f7ff
+  }
+
+  section {
+    background: #192638;
+    border-color: #33465f
+  }
+
+  input,
+  textarea,
+  select {
+    background: #101d2e;
+    color: #edf3fa;
+    border-color: #52647c
+  }
+
+  button {
+    background: #347bca;
+    color: white
+  }
+
+  .muted {
+    color: #adbed1
+  }
+
+  .context,
+  .raw-value {
+    background: #25354a;
+    color: #edf3fa
+  }
+
+  .context mark {
+    background: #f4ce69;
+    color: #142033
+  }
+
+  a {
+    color: #83baff
+  }
+
+  /* Light theme: applied by the toggle button. */
+  body.light {
+    background: #f2f5f9;
+    color: #192b42
+  }
+
+  body.light header {
+    background: #19385d;
+    color: white
+  }
+
+  body.light section {
+    background: white;
+    border-color: #d5dfeb
+  }
+
+  body.light input,
+  body.light textarea,
+  body.light select {
+    background: white;
+    color: #192b42;
+    border-color: #aab9c9
+  }
+
+  body.light button {
+    background: #155ca8;
+    color: white
+  }
+
+  body.light .muted {
+    color: #54657a
+  }
+
+  body.light .context,
+  body.light .raw-value {
+    background: #f1f5fa;
+    color: #192b42
+  }
+
+  body.light a {
+    color: #155ca8
+  }
+
+  /* Theme button and keyboard focus outlines. */
+  #theme {
+    margin-left: auto;
+    background: #385879;
+    border: 1px solid #7790ad
+  }
+
+  body.light #theme {
+    background: #e6eff9;
+    color: #163958
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible {
+    outline: 3px solid #f4ce69
+  }
+
+  /* Card around each act, and the removal status message. */
+  .entry {
+    border: 1px solid #47607f;
+    border-radius: 10px;
+    background: #1f2f45;
+    padding: 16px;
+    margin: 14px 0
+  }
+
+  body.light .entry {
+    background: #fbfcfe;
+    border-color: #c3d0e0
+  }
+
+  #removed:not(:empty) {
+    background: #25354a;
+    border-radius: 6px;
+    padding: 10px
+  }
+
+  body.light #removed:not(:empty) {
+    background: #f1f5fa
+  }
+button:disabled{opacity:.6;cursor:default}#next{margin-left:auto}#params{overflow-wrap:anywhere}.act-heading a.red{color:#fd7865}body.light .act-heading a.red{color:#bf3c2c}.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media (max-width:600px){.compare{grid-template-columns:minmax(0,1fr)}}.bar{display:flex;gap:8px;align-items:center;min-height:44px;margin-bottom:6px}.bar label{margin-right:auto}#action{grid-column:1/-1}.compare textarea{min-height:220px}#notices{grid-column:1/-1;white-space:pre-line}</style>
+<!-- Page header and theme toggle. -->
+<header>
+  <h1>Associated acts review</h1>
+  <div class="row"><span>Wikipedia musical artist infobox cleanup · V1 · read-only</span><button id="theme" type="button" aria-pressed="true">☀ Light mode</button></div>
+</header>
+<!-- Main content. -->
+<main>
+  <!-- Input: load an article by title, or take the next one in the queue. -->
+  <section>
+    <div class="row"><label for="title">Article</label><input id="title" autocomplete="off" placeholder="Wikipedia article title"><button id="load">Load from Wikipedia</button><a id="link" target="_blank" rel="noopener"></a><a id="edit" target="_blank" rel="noopener"></a><button id="next" type="button" disabled>Next: finding…</button></div>
+    <p class="muted">Loads public Wikipedia wikitext. No account or editing permissions required.</p>
+    <div id="status" aria-live="polite"></div>
+  </section>
+  <!-- Results: hidden until an article has been analyzed. -->
+  <section id="results" hidden>
+    <div class="row">
+      <span id="subject"></span><h2 id="heading"></h2><button id="remove" type="button" title="Remove associated_acts from the article" aria-label="Remove the associated_acts parameter">☠️</button>
+    </div>
+    <div id="removed" role="status"></div>
+    <p id="params" class="muted"></p>
+    <div id="entries"></div>
+    <div class="entry compare">
+      <div>
+        <div class="bar"><label for="current">Current state</label></div><textarea id="current" readonly></textarea></div>
+      <div>
+        <div class="bar"><label for="future">Future state</label><button id="copy" type="button">Copy</button><button id="update" type="button">Update</button></div><textarea id="future" spellcheck="false"></textarea>
+      </div>
+      <div id="notices" role="status"></div>
+      <div id="action" role="status"></div>
+    </div>
+  </section>
+  <!-- Known limitations. -->
+  <section><b>V1 limitations:</b> This prototype handles common infobox and list syntax but not all nested wikitext. Verify extracted entries before using decisions. It does not edit Wikipedia or generate replacement wikitext. Rules and AI are reserved for later versions.</section>
+</main>
+<!-- All page logic. -->
+<script>
+  (() => {
+    // Everything is wrapped in one function so nothing leaks into the global scope.
+    'use strict';
+    // $(id) looks up an element; state holds the article currently being reviewed.
+    const $ = x => document.getElementById(x);
+    let state = null;
+    // Light/dark mode toggle.
+    $('theme').addEventListener('click', () => {
+      const light = document.body.classList.toggle('light');
+      $('theme').textContent = light ? '☾ Dark mode' : '☀ Light mode';
+      $('theme').setAttribute('aria-pressed', String(!light))
+    });
+    // Replacement infobox parameters offered as decisions.
+    const fields = ['current_member_of', 'past_member_of', 'spinoff_of', 'spinoffs'];
+    // Makes text safe to insert as HTML.
+    const escape = s => String(s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    } [c]));
+
+    // Highlights every mention of an act within a snippet.
+    function highlight(text, name) {
+      if (!name) return escape(text);
+      let result = '',
+        pos = 0,
+        lower = text.toLowerCase(),
+        needle = name.toLowerCase(),
+        at;
+      while ((at = lower.indexOf(needle, pos)) !== -1) {
+        result += escape(text.slice(pos, at)) + '<mark>' + escape(text.slice(at, at + name.length)) + '</mark>';
+        pos = at + name.length
+      }
+      return result + escape(text.slice(pos))
+    }
+
+    // split(s, delimiter): splits wikitext on a delimiter, ignoring delimiters inside templates or links.
+    function split(s, delimiter) {
+      // parts = finished pieces; begin = start of the current piece; curly/square = nesting depth.
+      let parts = [],
+        begin = 0,
+        curly = 0,
+        square = 0;
+      for (let i = 0; i < s.length; i++) {
+        // Track entering and leaving templates (curly) and links (square).
+        if (s.slice(i, i + 2) === '{{') {
+          curly++;
+          i++;
+          continue
+        }
+        if (s.slice(i, i + 2) === '}}') {
+          curly--;
+          i++;
+          continue
+        }
+        if (s.slice(i, i + 2) === '[[') {
+          square++;
+          i++;
+          continue
+        }
+        if (s.slice(i, i + 2) === ']]') {
+          square--;
+          i++;
+          continue
+        }
+        // Split only when outside every template and link.
+        if (!curly && !square && s.slice(i, i + delimiter.length) === delimiter) {
+          parts.push(s.slice(begin, i));
+          i += delimiter.length - 1;
+          begin = i + 1
+        }
+      }
+      // Keep the final piece.
+      parts.push(s.slice(begin));
+      return parts
+    }
+
+    // infobox(text): finds the musical artist infobox and returns its text and position.
+    function infobox(text) {
+      let m = /\{\{\s*infobox[ _]+musical[ _]+artist\b/i.exec(text);
+      if (!m) throw Error('Musical artist infobox not found');
+      // Count opening and closing braces until the infobox template closes.
+      let depth = 0;
+      for (let i = m.index; i < text.length - 1; i++) {
+        if (text.slice(i, i + 2) === '{{') {
+          depth++;
+          i++;
+          continue
+        }
+        if (text.slice(i, i + 2) === '}}') {
+          depth--;
+          i++;
+          if (!depth) return {
+            text: text.slice(m.index, i + 1),
+            start: m.index,
+            end: i + 1
+          }
+        }
+      }
+      throw Error('Unclosed infobox')
+    }
+
+    const filled = v => !!(v || '').replace(/<!--[\s\S]*?-->/g, '').trim();
+
+    // Reads the Future state box into {field: value}; throws a readable error if it is not safe to save.
+    function parseFuture(text) {
+      const names = ['current_member_of', 'past_member_of', 'spinoff_of', 'spinoffs'];
+      const masked = text.replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>|<nowiki>[\s\S]*?<\/nowiki>/gi, m => m.replace(/[^\n]/g, '_'));
+      if (/<!--|<ref\b|<nowiki>/i.test(masked)) throw Error('A comment, reference or nowiki tag is not closed.');
+      const open = [];
+      for (const [mark] of masked.matchAll(/\{\{|\}\}|\[\[|\]\]/g)) {
+        if (mark === '{{' || mark === '[[') open.push(mark);
+        else if (open.pop() !== (mark === '}}' ? '{{' : '[[')) throw Error('Unmatched ' + mark);
+      }
+      if (open.length) throw Error('Unclosed ' + open.pop());
+      const values = {};
+      let offset = 0;
+      split(masked, '|').forEach((part, i) => {
+        const original = text.slice(offset, offset + part.length), eq = part.indexOf('=');
+        offset += part.length + 1;
+        if (!i) {
+          if (original.trim()) throw Error('Each field must start with "|": ' + original.trim().slice(0, 60));
+          return
+        }
+        const name = original.slice(0, eq < 0 ? original.length : eq).trim();
+        if (eq < 0 || !names.includes(name)) throw Error('Not one of the four destination fields: "| ' + name.slice(0, 60) + '"');
+        if (name in values) throw Error(name + ' appears twice.');
+        if (/^\s*(associated_acts|current_member_of|past_member_of|spinoff_of|spinoffs)\s*=/m.test(part.slice(eq + 1).replace(/^.*/, ''))) throw Error('A "|" is missing before a field name after ' + name + '.');
+        values[name] = original.slice(eq + 1).trim()
+      });
+      return values
+    }
+
+    async function fetchPage(title) {
+      const q = new URLSearchParams({
+        action: 'query',
+        prop: 'revisions',
+        rvprop: 'ids|content',
+        rvslots: 'main',
+        titles: title,
+        format: 'json',
+        formatversion: '2',
+        origin: '*'
+      });
+      const r = await fetch('https://en.wikipedia.org/w/api.php?' + q, {
+        cache: 'no-store'
+      });
+      if (!r.ok) throw Error('HTTP ' + r.status);
+      const page = (await r.json()).query.pages[0];
+      if (page.missing) throw Error('Page not found');
+      return {
+        title: page.title,
+        revision: page.revisions[0].revid,
+        text: page.revisions[0].slots.main.content
+      }
+    }
+
+    // Strips links, tags, templates and bold/italics to get a readable name.
+    function plain(s) {
+      return s.replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2').replace(/\[\[([^\]]+)\]\]/g, '$1').replace(/<[^>]*>/g, '').replace(/\{\{[^{}]*\}\}/g, '').replace(/\x27{2,}/g, '').trim()
+    }
+
+    // Returns the article a wikilink points to (the part before the pipe).
+    function linkTarget(value) {
+      const m = /\[\[\s*:?\s*([^\[\]|]+?)\s*(?:\|[^\[\]]*)?\]\]/.exec(value.replace(/<!--[\s\S]*?-->/g, ''));
+      return m ? m[1].trim() : ''
+    }
+
+    // Builds an article URL, including any #section.
+    function wikiUrl(target) {
+      const hash = target.indexOf('#'),
+        page = hash < 0 ? target : target.slice(0, hash),
+        section = hash < 0 ? '' : target.slice(hash + 1),
+        enc = x => encodeURIComponent(x.trim().replaceAll(' ', '_'));
+      return 'https://en.wikipedia.org/wiki/' + enc(page) + (section ? '#' + enc(section) : '')
+    }
+
+    /* Unpacks list templates such as flatlist, hlist and ubl, including nested ones. */
+    function templateArgs(s) {
+      /* Returns {name, args} only if s is exactly one template, otherwise null. */
+      if (!s.startsWith('{{')) return null;
+      let depth = 0;
+      for (let i = 0; i < s.length - 1; i++) {
+        const pair = s.slice(i, i + 2);
+        if (pair === '{{') {
+          depth++;
+          i++
+        } else if (pair === '}}') {
+          depth--;
+          i++;
+          if (!depth && i !== s.length - 1) return null
+        }
+      }
+      if (depth || !s.endsWith('}}')) return null;
+      const [name, ...args] = split(s.slice(2, -2), '|');
+      return {
+        name: name.trim().toLowerCase().replace(/[_ ]+/g, ' '),
+        args
+      }
+    }
+
+    function expand(value) {
+      /* Split at line breaks that are outside templates and links, then unpack each piece. */
+      return split(value, '\n').flatMap(line => {
+        const piece = line.trim().replace(/^[*#|]+\s*/, '');
+        if (!piece) return [];
+        const t = templateArgs(piece);
+        if (!t) {
+          /* A list followed by references: unpack the list, keep the references. */
+          const tail = piece.match(/(\s*\u0001\d+\u0001)+$/);
+          return tail && templateArgs(piece.slice(0, tail.index)) ? [...expand(piece.slice(0, tail.index)), tail[0]] : [piece]
+        }
+        /* Drop named settings such as class= or title=; keep numbered and unnamed items. */
+        const items = t.args.filter(a => !/^\s*[a-z_ -]+=/i.test(a)).map(a => a.replace(/^\s*\d+\s*=/, ''));
+        if (/^(ubl|ublist|ubt|unbulleted list|unbulleted|hlist|horizontal list|flatlist|flat list|plainlist|plain list|bulleted list|blist|collapsible list|cslist|comma separated entries)$/.test(t.name)) return items.flatMap(expand);
+        /* Formatting wrappers: the first item is the content. */
+        if (/^(nowrap|nobr|small)$/.test(t.name)) return expand(items[0] || '');
+        return [piece]
+      })
+    }
+
+    /* Splits a value into acts: list templates and line breaks, then semicolons, then commas. */
+    function acts(raw) {
+      /* References are set aside so they are not split, then restored to the act they follow. */
+      const kept = [];
+      const clean = raw
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>/gi, m => '\u0001' + (kept.push(m) - 1) + '\u0001')
+        .replace(/&nbsp;|\{\{\s*nbsp\s*\}\}/gi, ' ')
+        /* Start/end list markers, <br> variants and dot separators all become line breaks. */
+        .replace(/\{\{\s*(start ?(flat|plain) ?list|end ?(flat|plain) ?list|flat ?list|plain ?list)\s*\}\}/gi, '\n')
+        .replace(/<\/?\s*br\b[^>]*>|\{\{\s*(·|•|bull|dot)\s*\}\}/gi, '\n')
+        .trim();
+      let parts = expand(clean);
+      /* Only a plain one-line value is split on punctuation. */
+      if (parts.length === 1 && !clean.startsWith('{{')) {
+        parts = split(parts[0], ';');
+        if (parts.length === 1) parts = split(parts[0], ',')
+      }
+      const out = [];
+      for (const part of parts.map(x => x.trim()).filter(Boolean)) {
+        /* A lone reference or footnote belongs to the act before it. */
+        const note = /^(\u0001\d+\u0001\s*)+$/.test(part) || /^\{\{\s*(efn|refn|sfn|citation needed|cn|fact)\b[\s\S]*\}\}$/i.test(part);
+        if (!note) out.push(part);
+        else if (out.length) out[out.length - 1] += part
+      }
+      return out.map(x => x.replace(/\u0001(\d+)\u0001/g, (m, i) => kept[i]))
+    }
+
+    // The act without references and footnotes, for reading its name and link.
+    function bare(value) {
+      let v = value.replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>/gi, '').replace(/\{\{\s*(?:ill|interlanguage link)\s*\|\s*([^|{}]+)[^{}]*\}\}/gi, '$1'), old;
+      do { old = v; v = v.replace(/\{\{[^{}]*\}\}/g, '') } while (v !== old);
+      return v
+    }
+
+    // Original text of each infobox parameter, including multi-line values and references.
+    function fieldValues(box) {
+      const masked = box.replace(/<!--[\s\S]*?-->|<ref(?![^>]*\/>)[^>]*>[\s\S]*?<\/ref>|<nowiki>[\s\S]*?<\/nowiki>/gi, m => m.replace(/[^\n]/g, '_'));
+      const params = {};
+      let offset = 2;
+      split(masked.slice(2, -2), '|').forEach((part, i) => {
+        const original = box.slice(offset, offset + part.length), eq = part.indexOf('=');
+        offset += part.length + 1;
+        if (i && eq >= 0) params[original.slice(0, eq).replace(/<!--[\s\S]*?-->/g, '').trim().toLowerCase().replaceAll(' ', '_')] = original.slice(eq + 1).trim()
+      });
+      return params
+    }
+
+    // Adds acts to a field, following the format it already uses.
+    function addToField(current, items) {
+      const flatlist = list => '{{flatlist|\n' + list.map(x => '* ' + x).join('\n') + '\n}}';
+      const fresh = items.length > 1 ? flatlist(items) : items[0];
+      if (!filled(current)) return fresh;
+      const end = /\{\{\s*end ?(flat|plain) ?list\s*\}\}/i.exec(current);
+      if (end) return current.slice(0, end.index) + items.map(x => '* ' + x + '\n').join('') + current.slice(end.index);
+      // Set aside references and comments that trail the value.
+      const tail = /(\s*(<!--(?:(?!-->)[\s\S])*-->|<ref[^>]*\/>|<ref[^>]*>(?:(?!<\/ref>)[\s\S])*<\/ref>))+\s*$/i.exec(current);
+      const core = tail ? current.slice(0, tail.index) : current, suffix = tail ? tail[0] : '';
+      const t = templateArgs(core);
+      const open = () => core.slice(0, -2).trimEnd();
+      if (t && /^(flat ?list|plain ?list)$/.test(t.name)) return open() + items.map(x => '\n* ' + x).join('') + '\n}}' + suffix;
+      if (t && /^(ubl|ublist|ubt|unbulleted list|unbulleted|hlist|horizontal list|bulleted list|blist|collapsible list|cslist)$/.test(t.name)) {
+        const line = core.includes('\n') ? '\n' : '';
+        return open() + items.map(x => line + '|' + x).join('') + line + '}}' + suffix
+      }
+      const br = /<\/?\s*br\b[^>]*>\s*/i.exec(core);
+      const separator = br ? br[0] : /^\s*\*/m.test(core) ? '\n* ' : split(core, ';').length > 1 ? '; ' : split(core, ',').length > 1 ? ', ' : acts(core).length > 1 ? '\n' : '';
+      // A single existing value has no list format to follow, so start a flatlist.
+      return separator ? current + items.map(x => separator + x).join('') : flatlist([current, ...items])
+    }
+
+    // Do two values refer to the same act? Compares link targets, or names if either is unlinked.
+    function sameAct(a, b, redirect) {
+      const tidy = x => x.replaceAll('_', ' ').trim().toLowerCase();
+      const x = linkTarget(bare(a)), y = linkTarget(bare(b));
+      if (x && y) return tidy(x) === tidy(y) || (!!redirect && tidy(redirect) === tidy(y));
+      return tidy(plain(bare(a))) === tidy(plain(bare(b)))
+    }
+
+    // Turns links to missing pages into their visible text, leaving references and comments alone.
+    const linkPattern = /(<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>)|\[\[\s*:?\s*([^\[\]|]+?)\s*(?:\|([^\[\]]*))?\]\]/gi;
+    const delink = (value, red) => value.replace(linkPattern, (all, note, target, label) => note || !red.has(target.split('#')[0]) ? all : label || target);
+    const linksIn = value => [...value.matchAll(linkPattern)].filter(m => m[2]).map(m => m[2].split('#')[0]).filter(Boolean);
+
+    // Works out the replacement fields from the decisions, plus notices about duplicates.
+    function futureState(params, entries, red) {
+      const values = {}, notices = [];
+      for (const field of fields) {
+        const current = filled(params[field]) ? delink(params[field], red) : '';
+        const present = acts(current), add = [];
+        for (const e of entries.filter(x => x.decision === field)) {
+          const value = delink(e.value, red);
+          if (present.some(v => sameAct(value, v, e.health?.redirect))) {
+            notices.push((e.name || e.value) + ' is already in ' + field + ', so it was not added again.' + (/<ref/i.test(e.value) ? ' Its reference was not carried over.' : ''))
+          } else {
+            add.push(value);
+            present.push(value)
+          }
+        }
+        values[field] = add.length ? addToField(current, add) : current
+      }
+      return { values, notices }
+    }
+    const asWikitext = (values, names) => names.filter(f => filled(values[f])).map(f => '| ' + f + ' = ' + values[f]).join('\n');
+
+    function updateFuture() {
+      const { values, notices } = futureState(state.params, state.entries, state.red);
+      $('future').value = asWikitext(values, fields);
+      if (state.warning) notices.push(state.warning + ' Red links were not removed.');
+      $('action').textContent = '';
+      $('notices').textContent = notices.map(n => '⚠️ ' + n).join('\n')
+    }
+
+    // Queries a MediaWiki API, following continuation and merging the pages returned.
+    async function api(params, host = 'en.wikipedia.org') {
+      const out = { pages: {}, redirects: [], normalized: [], entities: {}, members: [], next: null };
+      let more = {};
+      do {
+        const q = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...params, ...more });
+        const r = await fetch('https://' + host + '/w/api.php?' + q);
+        if (!r.ok) throw Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (j.error) throw Error(j.error.info);
+        for (const p of j.query?.pages || []) {
+          const old = out.pages[p.title] || {};
+          out.pages[p.title] = { ...old, ...p, categories: [...(old.categories || []), ...(p.categories || [])] }
+        }
+        out.redirects.push(...(j.query?.redirects || []));
+        out.normalized.push(...(j.query?.normalized || []));
+        out.members.push(...(j.query?.categorymembers || []));
+        Object.assign(out.entities, j.entities);
+        // Category listings are paged by the caller; everything else is followed here.
+        if (params.list) { out.next = j.continue || null; break }
+        more = j.continue
+      } while (more);
+      return out
+    }
+    const batches = list => Array.from({ length: Math.ceil(list.length / 50) }, (_, i) => list.slice(i * 50, i * 50 + 50));
+
+    // Looks up each title: missing, redirect, disambiguation and Wikidata item.
+    async function lookUp(titles) {
+      const found = {};
+      for (const batch of batches(titles)) {
+        const d = await api({ action: 'query', titles: batch.join('|'), redirects: '1', prop: 'pageprops', ppprop: 'disambiguation|wikibase_item' });
+        for (const t of batch) {
+          const name = d.normalized.find(n => n.from === t)?.to || t;
+          const redirect = d.redirects.find(r => r.from === name)?.to || '';
+          const page = d.pages[redirect || name];
+          if (page) found[t] = {
+            title: page.title,
+            redirect,
+            missing: !!page.missing,
+            disambiguation: page.pageprops?.disambiguation !== undefined,
+            item: page.pageprops?.wikibase_item
+          }
+        }
+      }
+      return found
+    }
+
+    // Guesses person or group from an article's infobox and categories.
+    function typeFromArticle(text, categories) {
+      const cats = categories.join('\n');
+      let box = '';
+      try { box = infobox(text).text } catch (e) {}
+      const person = /(\d{4} births|\d{4} deaths|Living people)/i.test(cats) || /\|\s*(birth_date|birth_name)\s*=[ \t]*[^\s|}]/i.test(box);
+      const group = /(musical groups|musical duos|musical trios|musical quartets|\bbands\b)( established| disestablished| from|$)/im.test(cats) || /\|\s*(current_members|past_members)\s*=[ \t]*[^\s|}]/i.test(box);
+      return person === group ? '' : person ? 'Person' : 'Group'
+    }
+
+    // Person or group for each title: Wikidata first, then the article, otherwise Unknown.
+    async function findTypes(titles, found) {
+      const types = {};
+      const usable = titles.filter(t => found[t] && !found[t].missing && !found[t].redirect && !found[t].disambiguation);
+      const items = [...new Set(usable.map(t => found[t].item).filter(Boolean))];
+      const claims = {}, labels = {};
+      const classes = id => (claims[id]?.P31 || []).map(c => c.mainsnak.datavalue?.value.id).filter(Boolean);
+      try {
+        for (const b of batches(items)) {
+          const d = await api({ action: 'wbgetentities', ids: b.join('|'), props: 'claims' }, 'www.wikidata.org');
+          for (const [id, e] of Object.entries(d.entities)) claims[id] = e.claims
+        }
+        for (const b of batches([...new Set(items.flatMap(classes))])) {
+          const d = await api({ action: 'wbgetentities', ids: b.join('|'), props: 'labels', languages: 'en' }, 'www.wikidata.org');
+          for (const [id, e] of Object.entries(d.entities)) labels[id] = e.labels?.en?.value || ''
+        }
+      } catch (e) {}
+      for (const t of usable) {
+        const ids = classes(found[t].item);
+        // Q5 is Wikidata's item for "human".
+        if (ids.includes('Q5')) types[t] = { type: 'Person', source: 'Wikidata' };
+        else if (ids.some(id => /\b(band|group|duo|trio|quartet|quintet|ensemble|collective|orchestra|choir)\b/i.test(labels[id] || ''))) types[t] = { type: 'Group', source: 'Wikidata' }
+      }
+      const rest = usable.filter(t => !types[t]);
+      try {
+        for (const b of batches(rest)) {
+          const d = await api({ action: 'query', titles: b.map(t => found[t].title).join('|'), prop: 'revisions|categories', rvprop: 'content', rvslots: 'main', cllimit: 'max' });
+          for (const t of b) {
+            const p = d.pages[found[t].title];
+            const type = p && typeFromArticle(p.revisions?.[0].slots.main.content || '', p.categories.map(c => c.title));
+            if (type) types[t] = { type, source: 'the article' }
+          }
+        }
+      } catch (e) {}
+      return types
+    }
+
+    // Main analysis: reads the infobox, extracts acts and checks links and types. Draws nothing, so it can run ahead.
+    async function analyze(text, title, revision) {
+      const box = infobox(text),
+        params = fieldValues(box.text);
+      const raw = params.associated_acts;
+      if (!filled(raw)) throw Object.assign(Error('associated_acts is missing or empty'), { skip: true });
+      // Article text outside the infobox, searched for mentions.
+      const body = text.slice(0, box.start) + text.slice(box.end);
+      // One entry per act, with up to four mention snippets.
+      const entries = acts(raw).map((value, id) => {
+        const name = plain(bare(value)), link = linkTarget(bare(value)), snippets = [];
+        if (name.length > 1) {
+          const lower = body.toLowerCase();
+          let index = 0;
+          while (snippets.length < 4) {
+            const at = lower.indexOf(name.toLowerCase(), index);
+            if (at < 0) break;
+            snippets.push(body.slice(Math.max(0, at - 100), at + name.length + 130).replace(/\s+/g, ' '));
+            index = at + name.length
+          }
+        }
+        return { id, value, name, linked: !!link, target: link || name, snippets, decision: 'delete' }
+      });
+      // Check linked acts and the subject in one pass.
+      const links = [...new Set(entries.filter(e => e.linked).map(e => e.target.split('#')[0]))];
+      const present = fields.flatMap(f => linksIn(params[f] || ''));
+      const titles = [...new Set([title, ...links, ...present].filter(Boolean))];
+      let found = {}, warning = '';
+      try { found = await lookUp(titles) } catch (e) { warning = 'Link checks failed: ' + e.message }
+      const types = await findTypes(titles, found);
+      for (const e of entries) {
+        const key = e.target.split('#')[0];
+        e.health = e.linked ? found[key] : null;
+        e.type = (e.linked && types[key]) || { type: 'Unknown' }
+      }
+      let subject = types[title];
+      if (!subject) {
+        const type = typeFromArticle(text, [...text.matchAll(/\[\[\s*(Category:[^\]|]+)/gi)].map(m => m[1].trim()));
+        subject = type ? { type, source: 'the article' } : { type: 'Unknown' }
+      }
+      const red = new Set(Object.keys(found).filter(t => found[t].missing && !found[t].redirect));
+      return { text, title, revision, raw, params, entries, subject, warning, red }
+    }
+
+    // Person, group or unknown emoji and link health emoji (hover for details).
+    const icon = (emoji, label) => '<span role="img" aria-label="' + escape(label) + '" title="' + escape(label) + '">' + emoji + '</span>';
+    const badge = t => icon({ Person: '🧑', Group: '🧑‍🤝‍🧑' }[t.type] || '❓', t.type + (t.source ? ' (source: ' + t.source + ')' : ''));
+
+    function flags(e) {
+      if (!e.linked) return icon('🤷', 'Unlinked name');
+      const h = e.health;
+      if (!h) return '';
+      return (h.redirect ? icon('↪️', 'Redirect → ' + h.redirect) : '') + (h.missing ? icon('❌', 'Red link: no article') : '') + (h.disambiguation ? icon('🔱', 'Disambiguation page') : '')
+    }
+
+    function actName(e) {
+      if (!e.linked) return '<span>' + escape(e.name || e.value) + '</span>';
+      // A redirect links to the redirect page itself, not its target.
+      const url = e.health?.redirect ? wikiUrl(e.target).replace(/(#|$)/, '?redirect=no$1') : wikiUrl(e.target);
+      return '<a' + (e.health?.missing ? ' class="red"' : '') + ' target="_blank" rel="noopener" href="' + url + '" title="' + escape(e.target) + '">' + escape(e.name || e.value) + ' ↗</a>'
+    }
+
+    // Draws an analyzed article.
+    function render(data) {
+      const { title, revision, entries, subject, params, raw } = data;
+      state = { title, revision, entries, subject, params, red: data.red, warning: data.warning };
+      // Parameters that suit the subject; others stay selectable but are marked unusual.
+      const usual = { Person: fields.slice(0, 2), Group: fields.slice(2) }[subject.type] || fields;
+      $('remove').disabled = false;
+      $('update').disabled = false;
+      $('removed').textContent = '';
+      $('results').hidden = false;
+      $('heading').textContent = title || 'Pasted article';
+      $('subject').innerHTML = badge(subject);
+      // The associated_acts value on one line.
+      $('params').textContent = 'associated_acts (raw): ' + raw.replace(/\s*\n\s*/g, ' ');
+      // One card per act: link, type, flags, mentions, decision menu and notes.
+      $('entries').innerHTML = entries.map(e => '<div class="entry" data-id="' + e.id + '"><div class="act-heading">' + badge(e.type) + ' ' + actName(e) + ' ' + flags(e) + ' <span class="muted">· ' + e.snippets.length + ' mentions found outside infobox</span></div>' + e.snippets.map(s => '<div class="context">' + highlight(s, e.name) + '</div>').join('') + '<div class="row"><label>Decision <select class="decision"><option value="delete">Delete</option>' + fields.map(f => '<option value="' + f + '">Move to ' + f + (usual.includes(f) ? '' : ' (unusual)') + '</option>').join('') + '</select></label></div></div>').join('');
+      $('current').value = asWikitext(params, ['associated_acts', ...fields]);
+      updateFuture();
+      showLink(title);
+      $('status').textContent = entries.length + ' entries extracted. ' + data.warning
+    }
+
+    function showLink(title) {
+      $('link').href = title ? wikiUrl(title) : '';
+      $('link').textContent = title ? 'View ↗' : '';
+      // action=edit opens the wikitext (source) editor.
+      $('edit').href = title ? 'https://en.wikipedia.org/w/index.php?' + new URLSearchParams({ title, action: 'edit' }) : '';
+      $('edit').textContent = title ? 'Edit ↗' : ''
+    }
+
+    // Shows an article once its analysis is ready. Only the latest request is drawn.
+    let request = 0;
+    async function show(promise, title) {
+      const id = ++request;
+      state = null;
+      $('results').hidden = true;
+      $('status').textContent = 'Loading…';
+      try {
+        const data = await promise;
+        if (id !== request) return;
+        $('title').value = data.title;
+        render(data)
+      } catch (e) {
+        if (id !== request) return;
+        showLink(title);
+        $('status').textContent = 'Load failed: ' + e.message
+      }
+    }
+    const prepare = async title => {
+      const page = await fetchPage(title);
+      return analyze(page.text, page.title, page.revision)
+    };
+
+    // Work queue: category order from the start, articles only, kept in memory for this visit.
+    let queue = [], position = {}, finished = false, upcoming = null, run = 0;
+    const seen = new Set();
+
+    // Finds the next article and preloads it, skipping any that no longer have the parameter.
+    async function lineUp() {
+      const id = ++run;
+      upcoming = null;
+      $('next').disabled = true;
+      $('next').textContent = 'Next: finding…';
+      try {
+        while (id === run) {
+          queue = queue.filter(t => !seen.has(t));
+          if (!queue.length) {
+            if (finished) { $('next').textContent = 'Queue finished'; return }
+            const d = await api({ action: 'query', list: 'categorymembers', cmtitle: 'Category:Pages using infobox musical artist with associated acts', cmnamespace: '0', cmtype: 'page', cmlimit: '50', ...position });
+            if (id !== run) return;
+            queue = d.members.map(m => m.title);
+            position = d.next || {};
+            finished = !d.next;
+            continue
+          }
+          const title = queue[0], promise = prepare(title);
+          try { await promise } catch (e) {
+            if (e.skip) { seen.add(title); continue }
+          }
+          if (id !== run) return;
+          upcoming = { title, promise };
+          $('next').textContent = 'Next: ' + title;
+          $('next').disabled = false;
+          return
+        }
+      } catch (e) {
+        if (id !== run) return;
+        $('next').textContent = 'Retry queue';
+        $('next').disabled = false;
+        $('status').textContent = 'Queue failed: ' + e.message
+      }
+    }
+    // "Next" button: show the preloaded article, then preload the one after it.
+    $('next').onclick = () => {
+      if (!upcoming) return lineUp();
+      const { title, promise } = upcoming;
+      seen.add(title);
+      $('title').value = title;
+      show(promise, title);
+      lineUp()
+    };
+    // Enter in the Article box does the same as the Load button.
+    $('title').onkeydown = event => {
+      if (event.key === 'Enter' && !event.isComposing) $('load').click()
+    };
+    // "Load from Wikipedia" button.
+    $('load').onclick = () => {
+      const title = $('title').value.trim();
+      if (!title) { $('status').textContent = 'Enter an article title'; return }
+      show(prepare(title), title);
+      if (upcoming && upcoming.title === title) { seen.add(title); lineUp() }
+    };
+    // Start with no article shown; get the first queued one ready.
+    $('title').value = '';
+    lineUp();
+    // wikiTab = tab opened for saving; job = what was asked of it.
+    let wikiTab = null,
+      job = null;
+
+    // Opens the article on Wikipedia, where DisassociatedActs.js does the save.
+    function send(mode, box, payload) {
+      const url = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(state.title.replaceAll(' ', '_')) + '?disassociate=' + mode;
+      job = { article: state, title: state.title, box, payload };
+      wikiTab = window.open(url, 'disassociate');
+      $(box).textContent = wikiTab ? 'Confirm in the Wikipedia tab. The result will appear here. If no prompt appears, check that your wiki copy of DisassociatedActs.js is the latest one.' : '❌ The browser blocked the new tab. Allow pop-ups for this page and try again.'
+    }
+    // Messages are accepted only from that Wikipedia tab.
+    window.addEventListener('message', e => {
+      const d = e.data;
+      if (e.origin !== 'https://en.wikipedia.org' || e.source !== wikiTab || !d || d.source !== 'DisassociatedActs' || !job || d.title !== job.title) return;
+      // The tab is ready for the Update details.
+      if (d.type === 'ready') {
+        if (job.payload) wikiTab.postMessage({ source: 'DisassociatedActs', type: 'update', title: job.title, ...job.payload }, 'https://en.wikipedia.org');
+        return
+      }
+      if (state !== job.article) return;
+      const box = $(job.box);
+      box.textContent = (d.ok ? '✅ ' : '❌ ') + d.message + ' ';
+      if (d.ok && d.revid) {
+        const a = document.createElement('a');
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.href = 'https://en.wikipedia.org/wiki/Special:Diff/' + Number(d.revid);
+        a.textContent = 'View diff ↗';
+        box.append(a)
+      }
+      if (d.ok) $('remove').disabled = $('update').disabled = true
+    });
+    // Skull button.
+    $('remove').onclick = () => send('1', 'removed');
+    // Update button: check the box, then hand it to Wikipedia with the values it expects to replace.
+    $('update').onclick = () => {
+      let future;
+      try { future = parseFuture($('future').value) } catch (e) { $('action').textContent = '❌ Not sent: ' + e.message; return }
+      send('update', 'action', { expected: state.params, future })
+    };
+    // Copy button.
+    $('copy').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText($('future').value);
+        $('action').textContent = '✅ Future state copied.'
+      } catch (e) {
+        $('action').textContent = '❌ Copying failed. Select the text and copy it manually.'
+      }
+    };
+    // A changed decision updates the Future state box.
+    $('entries').onchange = event => {
+      if (!state) return;
+      const id = Number(event.target.closest('.entry').dataset.id);
+      state.entries.find(e => e.id === id).decision = event.target.value;
+      updateFuture()
+    }
+  })();
+</script>
+
+</html>
