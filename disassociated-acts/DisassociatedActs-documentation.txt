@@ -17,6 +17,7 @@
 * '''📑 Show in article:''' Opens the article in a new tab, highlights the name and scrolls to that mention.
 * '''Mention count:''' Shows how often the subject is named in each act's article.
 * '''Preselected decisions:''' Suggests a choice where an infobox states the relationship, and shows the reason.
+* '''All-people notice:''' A label beside '''☠️''' shows when the subject and every associated act are identified as people.
 * '''Type badges:''' 🧑 person, 🧑‍🤝‍🧑 group or ❓ unknown, based on Wikidata or the article.
 * '''Link flags:''' ↪️ redirect, 🔱 disambiguation page, ❌ red link, 🤷 unlinked name.
 * '''Current and Future state:''' Compare the infobox fields before and after. You can edit the Future state by hand; changing a drop-down overwrites those edits.
