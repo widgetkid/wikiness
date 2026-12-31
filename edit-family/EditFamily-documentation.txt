@@ -1,0 +1,68 @@
+{{Infobox Wikipedia user script
+| name        = EditFamily
+| desc        = Adds or updates family details in musical artist infoboxes.
+| author      = [[User:Widgetkid|Widgetkid]]
+| status      = Beta
+| source      = [[User:Widgetkid/EditFamily.js]]
+| released    = December 31, 2026
+| updated     = December 31, 2026
+}}
+'''EditFamily''' is a user script for adding or updating a musician's spouse, partner, children, parents and relatives on articles that use {{tl|Infobox musical artist}}, without editing the wikitext by hand.
+
+== Features ==
+* '''Tools menu link:''' ''Edit Family'' appears on articles that have an infobox.
+* '''One dialog:''' Existing values are filled in, one entry per line.
+* '''Automatic lists:''' A changed field with two or more entries is formatted with {{tl|Plainlist}}.
+* '''Right place for each field:''' {{para|spouse}} and {{para|partner}} go in the musical artist infobox. {{para|children}}, {{para|parents}} and {{para|relatives}} go in an embedded {{tl|Infobox person}}.
+* '''Tidying:''' Spouse or partner values found in the embedded box are moved to the musical artist infobox when you save.
+* '''Outer person infobox:''' If the musical artist infobox sits inside {{tl|Infobox person}}, all five fields are saved in the outer box.
+* '''Careful edits:''' Fields you don't change keep their wikitext, apart from the move described above. Other modules are left in place.
+* '''Watchlist:''' Your watch setting for the article is not changed.
+
+== Installation ==
+# Copy the following line:
+#: <code><nowiki>{{subst:lusc|User:Widgetkid/EditFamily.js}}</nowiki></code>
+#: ''(Alternatively, use <code><nowiki>importScript( 'User:Widgetkid/EditFamily.js' );</nowiki></code>)''
+# Paste it into your [[Special:MyPage/common.js|common.js]] page.
+# Save the page and [[Wikipedia:Bypass your cache|bypass your cache]] (<code>Ctrl+Shift+R</code> on Windows/Linux, or <code>Cmd+Shift+R</code> on Mac).
+
+== Usage ==
+# Open a musician's article.
+# Click '''Edit Family''' in the '''Tools''' menu.
+# Add or change entries, one per line. Clear a box to remove that field.
+# Click '''Save'''. The edit is saved immediately and the page reloads after a few seconds.
+# Check the infobox, and the diff in the page history.
+
+=== Marriage format ===
+{| class="wikitable"
+! Situation !! Type this
+|-
+| Ongoing marriage || <code><nowiki>{{marriage|Name|YYYY}}</nowiki></code>
+|-
+| Ended by divorce || <code><nowiki>{{marriage|Name|YYYY|YYYY|end=div.}}</nowiki></code> (or <code>end=divorced</code>)
+|-
+| Ended by death of spouse || <code><nowiki>{{marriage|Name|YYYY|YYYY|end=d.}}</nowiki></code> (or <code>end=died</code>)
+|-
+| Other reason || <code><nowiki>{{marriage|Name|YYYY|YYYY|end=annulled}}</nowiki></code>
+|}
+
+== Warnings you may see ==
+* '''Locked field:''' The two infoboxes disagree about the spouse or partner. Fix it by hand.
+* '''Group or band:''' Family details normally apply only to individuals. You can still save.
+* '''Mother or father:''' The article already uses these, so don't repeat them under Parents.
+* '''Edit conflict:''' Someone else edited the article. The latest text is loaded and what you typed is discarded.
+
+== Your responsibility ==
+{{Warning |heading=You are responsible for every edit |1=Edits are made under your account. Family details about living people must be supported by [[Wikipedia:Reliable sources|reliable sources]] and follow [[Wikipedia:Biographies of living persons|the policy on living people]]. Use at your own risk.}}
+
+== Limitations ==
+* There is no preview or diff before saving.
+* If a new embedded box is needed and {{para|module}}, {{para|module2}} and {{para|module3}} are all in use, nothing is saved.
+* If you change a field that used {{tag|br|single}} between entries, it becomes a {{tl|Plainlist}}.
+* If the edit requires a CAPTCHA, make it by hand.
+* Please report problems on [[User talk:Widgetkid]].
+
+== Change log ==
+* '''v1.0''' (December 31, 2026): Initial version.
+
+[[Category:Wikipedia scripts]]
