@@ -5,6 +5,7 @@
  * adds a link to it in the Tools menu. Edits are confirmed first, saved under your account,
  * and leave your watchlist setting unchanged.
  */
+// <nowiki>
 (function () {
   'use strict';
   const PAGE = 'Special:BlankPage/DisassociatedActs';
@@ -50,6 +51,8 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
 #da-app .right { margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
 #da-app .actions { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap }
 #da-copy { margin-right: auto }
+#da-app .extra { margin-top: 8px; font-size: 14px }
+#da-app .extra:empty { display: none }
 #da-update, #da-remove2 { width: 6em }
 #da-lead { margin-top: 12px }
 #da-lead p { margin: 0 0 8px }
@@ -195,35 +198,6 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
 
     const filled = v => !!(v || '').replace(/<!--[\s\S]*?-->/g, '').trim();
 
-    // Reads the Future state box into {field: value}; throws a readable error if it is not safe to save.
-    function parseFuture(text) {
-      const names = ['current_member_of', 'past_member_of', 'spinoff_of', 'spinoffs'];
-      const masked = text.replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>|<nowiki>[\s\S]*?<\/nowiki>/gi, m => m.replace(/[^\n]/g, '_'));
-      if (/<!--|<ref\b|<nowiki>/i.test(masked)) throw Error('A comment, reference or nowiki tag is not closed.');
-      const open = [];
-      for (const [mark] of masked.matchAll(/\{\{|\}\}|\[\[|\]\]/g)) {
-        if (mark === '{{' || mark === '[[') open.push(mark);
-        else if (open.pop() !== (mark === '}}' ? '{{' : '[[')) throw Error('Unmatched ' + mark);
-      }
-      if (open.length) throw Error('Unclosed ' + open.pop());
-      const values = {};
-      let offset = 0;
-      split(masked, '|').forEach((part, i) => {
-        const original = text.slice(offset, offset + part.length), eq = part.indexOf('=');
-        offset += part.length + 1;
-        if (!i) {
-          if (original.trim()) throw Error('Each field must start with "|": ' + original.trim().slice(0, 60));
-          return
-        }
-        const name = original.slice(0, eq < 0 ? original.length : eq).trim();
-        if (eq < 0 || !names.includes(name)) throw Error('Not one of the four destination fields: "| ' + name.slice(0, 60) + '"');
-        if (name in values) throw Error(name + ' appears twice.');
-        if (/^\s*(associated_acts|current_member_of|past_member_of|spinoff_of|spinoffs)\s*=/m.test(part.slice(eq + 1).replace(/^.*/, ''))) throw Error('A "|" is missing before a field name after ' + name + '.');
-        values[name] = original.slice(eq + 1).trim()
-      });
-      return values
-    }
-
     async function fetchPage(title) {
       const q = new URLSearchParams({
         action: 'query',
@@ -313,7 +287,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     }
 
     /* Splits a value into acts: list templates and line breaks, then semicolons, then commas. */
-    function acts(raw) {
+    function acts(raw, keepCommas) {
       /* References are set aside so they are not split, then restored to the act they follow. */
       const kept = [];
       const clean = raw
@@ -326,7 +300,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
         .trim();
       let parts = expand(clean);
       /* Only a plain one-line value is split on punctuation. */
-      if (parts.length === 1 && !clean.startsWith('{{')) {
+      if (!keepCommas && parts.length === 1 && !clean.startsWith('{{')) {
         parts = split(parts[0], ';');
         if (parts.length === 1) parts = split(parts[0], ',')
       }
@@ -360,29 +334,6 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       return params
     }
 
-    // Adds acts to a field, following the format it already uses.
-    function addToField(current, items) {
-      const flatlist = list => '{{flatlist|\n' + list.map(x => '* ' + x).join('\n') + '\n}}';
-      const fresh = items.length > 1 ? flatlist(items) : items[0];
-      if (!filled(current)) return fresh;
-      const end = /\{\{\s*end ?(flat|plain) ?list\s*\}\}/i.exec(current);
-      if (end) return current.slice(0, end.index) + items.map(x => '* ' + x + '\n').join('') + current.slice(end.index);
-      // Set aside references and comments that trail the value.
-      const tail = /(\s*(<!--(?:(?!-->)[\s\S])*-->|<ref[^>]*\/>|<ref[^>]*>(?:(?!<\/ref>)[\s\S])*<\/ref>))+\s*$/i.exec(current);
-      const core = tail ? current.slice(0, tail.index) : current, suffix = tail ? tail[0] : '';
-      const t = templateArgs(core);
-      const open = () => core.slice(0, -2).trimEnd();
-      if (t && /^(flat ?list|plain ?list)$/.test(t.name)) return open() + items.map(x => '\n* ' + x).join('') + '\n}}' + suffix;
-      if (t && /^(ubl|ublist|ubt|unbulleted list|unbulleted|hlist|horizontal list|bulleted list|blist|collapsible list|cslist)$/.test(t.name)) {
-        const line = core.includes('\n') ? '\n' : '';
-        return open() + items.map(x => line + '|' + x).join('') + line + '}}' + suffix
-      }
-      const br = /<\/?\s*br\b[^>]*>\s*/i.exec(core);
-      const separator = br ? br[0] : /^\s*\*/m.test(core) ? '\n* ' : split(core, ';').length > 1 ? '; ' : split(core, ',').length > 1 ? ', ' : acts(core).length > 1 ? '\n' : '';
-      // A single existing value has no list format to follow, so start a flatlist.
-      return separator ? current + items.map(x => separator + x).join('') : flatlist([current, ...items])
-    }
-
     // Do two values refer to the same act? Compares link targets, or names if either is unlinked.
     function sameAct(a, b, redirect) {
       const tidy = x => x.replaceAll('_', ' ').trim().toLowerCase();
@@ -396,36 +347,644 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     const delink = (value, red) => value.replace(linkPattern, (all, note, target, label) => note || !red.has(target.split('#')[0]) ? all : label || target);
     const linksIn = value => [...value.matchAll(linkPattern)].filter(m => m[2]).map(m => m[2].split('#')[0]).filter(Boolean);
 
-    // Works out the replacement fields from the decisions, plus notices about duplicates.
-    function futureState(params, entries, red) {
-      const values = {}, notices = [];
-      for (const field of fields) {
-        const current = filled(params[field]) ? delink(params[field], red) : '';
-        const present = acts(current), add = [];
-        for (const e of entries.filter(x => x.decision === field)) {
-          const value = delink(e.value, red);
-          if (present.some(v => sameAct(value, v, e.health?.redirect))) {
-            notices.push((e.name || e.value) + ' is already in ' + field + ', so it was not added again.' + (/<ref/i.test(e.value) ? ' Its reference was not carried over.' : ''))
-          } else {
-            add.push(value);
-            present.push(value)
-          }
-        }
-        values[field] = add.length ? addToField(current, add) : current
-      }
-      return { values, notices }
+    // Template parser and editing functions, copied from EditFamily.js.
+    const EF = (function () {
+	// The five fields, in {{Infobox person}} order. rows = height of the text box.
+	var FIELDS = [
+		{ key: 'spouse', label: 'Spouse(s)', rows: 3 },
+		{ key: 'partner', label: 'Partner(s)', rows: 2 },
+		{ key: 'children', label: 'Children', rows: 3 },
+		{ key: 'parents', label: 'Parents', rows: 3 },
+		{ key: 'relatives', label: 'Relatives', rows: 3 }
+	];
+	// Parameter order, used when inserting new parameters.
+	var ORDER = FIELDS.map( function ( f ) { return f.key; } );
+	// Module slots that {{Infobox musical artist}} offers.
+	var SLOTS = [ 'module', 'module2', 'module3' ];
+	// Values starting with one of these are already lists and are saved as typed.
+	var LIST_START = /^\{\{\s*(plain ?list|flatlist|hlist|ubl|unbulleted ?list|collapsible list)\s*[|}]/i;
+
+	// Removes HTML comments.
+	function noComments( s ) {
+		return s.replace( /<!--[\s\S]*?-->/g, '' );
+	}
+
+	// True if a value holds nothing but whitespace and comments.
+	function isBlank( s ) {
+		return !noComments( s || '' ).trim();
+	}
+
+	// Returns a same-length copy of the text with the inside of comments, nowiki,
+	// pre and ref tags replaced by "x", so their braces and pipes are ignored.
+	function mask( text ) {
+		return text.replace(
+			/<!--[\s\S]*?-->|<(nowiki|pre|math|source|syntaxhighlight)\b[^>]*>[\s\S]*?<\/\1\s*>|<ref\b[^>]*\/>|<ref\b[^>]*>[\s\S]*?<\/ref\s*>/gi,
+			function ( m ) { return 'x'.repeat( m.length ); }
+		);
+	}
+
+	// Normalizes a template name for comparison.
+	function normName( s ) {
+		return noComments( s ).replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim()
+			.replace( /^template\s*:\s*/i, '' ).toLowerCase();
+	}
+
+	// Finds every template in the text, with the position of each parameter.
+	function parseTemplates( text ) {
+		var m = mask( text ), stack = [], found = [], i, two, top, lineStart;
+		for ( i = 0; i < m.length; i++ ) {
+			two = m.substr( i, 2 );
+			top = stack[ stack.length - 1 ];
+			lineStart = i === 0 || m[ i - 1 ] === '\n';
+			if ( two === '{{' ) {
+				stack.push( { type: 't', start: i, pipes: [], eqs: [] } );
+				i++;
+			} else if ( two === '[[' ) {
+				stack.push( { type: 'l' } );
+				i++;
+			} else if ( two === '{|' && lineStart ) {
+				stack.push( { type: 'w' } ); // wikitable
+				i++;
+			} else if ( two === '|}' && lineStart && top && top.type === 'w' ) {
+				stack.pop();
+				i++;
+			} else if ( two === ']]' && top && top.type === 'l' ) {
+				stack.pop();
+				i++;
+			} else if ( two === '}}' ) {
+				// Drop any unclosed links or tables before closing the template.
+				while ( stack.length && stack[ stack.length - 1 ].type !== 't' ) {
+					stack.pop();
+				}
+				if ( stack.length ) {
+					found.push( finishTemplate( text, stack.pop(), i + 2 ) );
+					i++;
+				}
+			} else if ( top && top.type === 't' && m[ i ] === '|' ) {
+				top.pipes.push( i );
+			} else if ( top && top.type === 't' && m[ i ] === '=' && top.pipes.length ) {
+				// Remember only the first "=" of each parameter.
+				if ( top.eqs[ top.pipes.length - 1 ] === undefined ) {
+					top.eqs[ top.pipes.length - 1 ] = i;
+				}
+			}
+		}
+		// Return in page order.
+		return found.sort( function ( a, b ) { return a.start - b.start; } );
+	}
+
+	// Turns a raw parser frame into a template object.
+	function finishTemplate( text, frame, end ) {
+		var close = end - 2;
+		var nameEnd = frame.pipes.length ? frame.pipes[ 0 ] : close;
+		var params = frame.pipes.map( function ( pipe, n ) {
+			var segEnd = n + 1 < frame.pipes.length ? frame.pipes[ n + 1 ] : close;
+			var eq = frame.eqs[ n ];
+			var valueStart = eq === undefined ? pipe + 1 : eq + 1;
+			return {
+				name: eq === undefined ? null : noComments( text.slice( pipe + 1, eq ) ).trim(),
+				pipe: pipe,
+				valueStart: valueStart,
+				end: segEnd,
+				value: text.slice( valueStart, segEnd )
+			};
+		} );
+		return { name: normName( text.slice( frame.start + 2, nameEnd ) ), start: frame.start, end: end, params: params };
+	}
+
+	// All parameters of a template matching a name (spouse/partner also match the plural).
+	function paramsNamed( tpl, key ) {
+		var names = key === 'spouse' || key === 'partner' ? [ key, key + 's' ] : [ key ];
+		return tpl ? tpl.params.filter( function ( p ) { return names.indexOf( p.name ) !== -1; } ) : [];
+	}
+
+	// The parameter MediaWiki would use: the last non-blank one, else the last one.
+	function getParam( tpl, key ) {
+		var all = paramsNamed( tpl, key );
+		var filled = all.filter( function ( p ) { return !isBlank( p.value ); } );
+		return filled.pop() || all.pop() || null;
+	}
+
+	// Splits text at newlines and <br> tags that are not inside a template, link or ref.
+	function splitTop( s, useBr ) {
+		var m = mask( s ), depth = 0, parts = [], last = 0, i, br;
+		for ( i = 0; i < m.length; i++ ) {
+			if ( m.substr( i, 2 ) === '{{' || m.substr( i, 2 ) === '[[' ) {
+				depth++;
+				i++;
+			} else if ( m.substr( i, 2 ) === '}}' || m.substr( i, 2 ) === ']]' ) {
+				depth--;
+				i++;
+			} else if ( depth <= 0 ) {
+				br = useBr && /^<br\s*\/?\s*>/i.exec( m.slice( i, i + 8 ) );
+				if ( br || m[ i ] === '\n' ) {
+					parts.push( s.slice( last, i ) );
+					i += br ? br[ 0 ].length - 1 : 0;
+					last = i + 1;
+				}
+			}
+		}
+		parts.push( s.slice( last ) );
+		return parts;
+	}
+
+	// Converts a parameter value into the one-entry-per-line text shown in the dialog.
+	function toEditable( raw ) {
+		var s = ( raw || '' ).trim(), outer, items, named, m;
+		if ( isBlank( s ) ) {
+			return '';
+		}
+		// Unwrap the {{Plainlist}} ... {{Endplainlist}} form.
+		m = /^\{\{\s*plain ?list\s*\}\}([\s\S]*)\{\{\s*end ?plain ?list\s*\}\}$/i.exec( s );
+		if ( m ) {
+			s = m[ 1 ].trim();
+		}
+		// Unwrap a list template only if it spans the whole value.
+		outer = parseTemplates( s )[ 0 ];
+		if ( outer && outer.start === 0 && outer.end === s.length ) {
+			named = outer.params.some( function ( p ) { return p.name !== null; } );
+			if ( /^(plain ?list|ubl|unbulleted ?list)$/.test( outer.name ) && !named ) {
+				items = outer.params.map( function ( p ) { return p.value.trim(); } );
+				s = items.join( '\n' );
+			}
+		}
+		// One entry per line, without the leading bullet.
+		return splitTop( s, true ).map( function ( line ) {
+			return line.trim().replace( /^\*(?!\*)\s*/, '' ).replace( /\s*\n\s*/g, ' ' );
+		} ).filter( Boolean ).join( '\n' );
+	}
+
+	// Converts the dialog text back into a parameter value.
+	function serialize( input ) {
+		var s = input.trim(), outer, items;
+		if ( !s ) {
+			return '';
+		}
+		// A list template typed by the user is kept as it is.
+		outer = parseTemplates( s )[ 0 ];
+		if ( LIST_START.test( s ) && outer && outer.start === 0 && outer.end === s.length ) {
+			return s;
+		}
+		// Trim each entry and discard blank ones.
+		items = splitTop( s, false ).map( function ( x ) { return x.trim(); } ).filter( Boolean );
+		if ( items.length === 1 ) {
+			return items[ 0 ].replace( /^\*\s*/, '' );
+		}
+		return '{{Plainlist|\n' + items.map( function ( x ) {
+			return x.charAt( 0 ) === '*' ? x : '* ' + x;
+		} ).join( '\n' ) + '\n}}';
+	}
+
+	// Locates the infoboxes and reads the current value of all five fields.
+	// names = { artist: [...], person: [...] } lower-case template names and redirects.
+	function analyze( text, names ) {
+		var all = parseTemplates( text );
+		var isArtist = function ( t ) { return names.artist.indexOf( t.name ) !== -1; };
+		var isPerson = function ( t ) { return names.person.indexOf( t.name ) !== -1; };
+		var artist = all.filter( isArtist )[ 0 ];
+		if ( !artist ) {
+			return null;
+		}
+		// True if template t sits inside a moduleN parameter of template host.
+		var inModule = function ( t, host ) {
+			return host.params.some( function ( p ) {
+				return /^module\d*$/.test( p.name ) && t.start >= p.valueStart && t.end <= p.end;
+			} );
+		};
+		var outer = all.filter( function ( t ) { return isPerson( t ) && inModule( artist, t ); } )[ 0 ];
+		var embed = outer ? null : all.filter( function ( t ) {
+			return isPerson( t ) && inModule( t, artist ) && [ 'embed', 'child' ].some( function ( k ) {
+				var p = getParam( t, k );
+				return p && /^yes$/i.test( noComments( p.value ).trim() );
+			} );
+		} )[ 0 ] || null;
+		var background = getParam( artist, 'background' );
+		var model = {
+			text: text,
+			host: outer || artist, // main infobox
+			embed: embed, // embedded {{Infobox person}}, if any
+			reverse: !!outer,
+			isGroup: !!background && /group_or_band/i.test( noComments( background.value ) ),
+			fields: {}
+		};
+		ORDER.forEach( function ( key ) {
+			var shared = key === 'spouse' || key === 'partner';
+			// primary = where the value belongs; secondary = another place it may be now.
+			var primary = shared || outer ? model.host : embed;
+			var secondary = !shared ? null : ( outer ? artist : embed );
+			var a = getParam( primary, key ), b = getParam( secondary, key );
+			var aText = toEditable( a && a.value ), bText = toEditable( b && b.value );
+			model.fields[ key ] = {
+				primary: primary,
+				secondary: secondary,
+				conflict: !!aText && !!bText && aText !== bText,
+				move: !!bText && ( !aText || aText === bText ), // tidy up on save
+				initial: aText || bText,
+				raw: aText ? a.value.trim() : ( bText ? b.value.trim() : '' )
+			};
+		} );
+		model.hasMotherFather = [ model.host, embed ].some( function ( t ) {
+			return [ 'mother', 'father' ].some( function ( k ) {
+				var p = getParam( t, k );
+				return p && !isBlank( p.value );
+			} );
+		} );
+		return model;
+	}
+
+	// Applies { start, end, text } edits to a string.
+	function applyEdits( text, edits ) {
+		var out = '', cursor = 0;
+		edits.forEach( function ( e, n ) { e.seq = n; } );
+		edits.sort( function ( a, b ) { return a.start - b.start || a.end - b.end || a.seq - b.seq; } );
+		edits.forEach( function ( e ) {
+			var before = out + text.slice( cursor, e.start );
+			// Start new parameters on their own line.
+			if ( e.newLine && !/\n$/.test( before ) ) {
+				before += '\n';
+			}
+			out = before + e.text;
+			cursor = e.end;
+		} );
+		return out + text.slice( cursor );
+	}
+
+	// Edit that replaces a parameter's value, keeping its spacing and any comment in a blank value.
+	function replaceValue( p, value ) {
+		var tail = /\s*$/.exec( p.value )[ 0 ] || '';
+		var comment = isBlank( p.value ) && p.value.trim() ? ' ' + p.value.trim() : '';
+		return { start: p.valueStart, end: p.end, text: ' ' + value + comment + tail };
+	}
+
+	// Edits that set (or, with an empty value, remove) one field of a template.
+	function setParam( tpl, key, value ) {
+		var existing = getParam( tpl, key ), at = tpl.end - 2, later;
+		if ( !value ) {
+			// Remove every copy, so an earlier duplicate cannot reappear.
+			return paramsNamed( tpl, key ).map( function ( p ) {
+				return { start: p.pipe, end: p.end, text: '' };
+			} );
+		}
+		if ( existing ) {
+			return [ replaceValue( existing, value ) ];
+		}
+		// New parameter: place it before the first later family field, or before module/the end.
+		later = tpl.params.filter( function ( p ) {
+			return ORDER.indexOf( p.name ) > ORDER.indexOf( key ) || /^module\d*$/.test( p.name );
+		} )[ 0 ];
+		if ( later ) {
+			at = later.pipe;
+		}
+		return [ { start: at, end: at, newLine: true, text: '| ' + key + ' = ' + value + '\n' } ];
+	}
+
+	// Produces the new wikitext. values = the dialog text for each field.
+	function buildText( model, values ) {
+		var edits = [], embedEdits = [], newEmbed = [], emptied = false;
+		var text = model.text, host = model.host, embed = model.embed;
+		// Sends an edit to the right list, depending on which template it changes.
+		var add = function ( tpl, list ) {
+			var target = embed && tpl === embed ? embedEdits : edits;
+			Array.prototype.push.apply( target, list );
+		};
+
+		ORDER.forEach( function ( key ) {
+			var f = model.fields[ key ];
+			var changed = serialize( values[ key ] ) !== serialize( f.initial );
+			// Conflicting fields are never touched; unchanged ones keep their wikitext.
+			if ( f.conflict || ( !changed && !f.move ) ) {
+				return;
+			}
+			var value = changed ? serialize( values[ key ] ) : f.raw;
+			// Remove the copy in the secondary place.
+			if ( f.secondary && paramsNamed( f.secondary, key ).length && ( f.move || changed ) ) {
+				add( f.secondary, setParam( f.secondary, key, '' ) );
+				emptied = emptied || f.secondary === embed;
+			}
+			if ( f.primary ) {
+				add( f.primary, setParam( f.primary, key, value ) );
+				emptied = emptied || ( f.primary === embed && !value );
+			} else if ( value ) {
+				newEmbed.push( '| ' + key + ' = ' + value + '\n' ); // no embed exists yet
+			}
+		} );
+
+		// A new embedded {{Infobox person}} is needed.
+		if ( newEmbed.length ) {
+			var block = '{{Infobox person\n| embed = yes\n' + newEmbed.join( '' ) + '}}';
+			var slot = SLOTS.filter( function ( s ) {
+				var p = getParam( host, s );
+				return !p || isBlank( p.value );
+			} )[ 0 ];
+			if ( !slot ) {
+				throw new Error( 'module, module2 and module3 are all in use. Please add {{Infobox person}} by hand.' );
+			}
+			var p = getParam( host, slot );
+			edits.push( p ? replaceValue( p, block ) :
+				{ start: host.end - 2, end: host.end - 2, newLine: true, text: '| ' + slot + ' = ' + block + '\n' } );
+		}
+
+		if ( embed && embedEdits.length ) {
+			// Apply the changes to the embedded template on its own first.
+			var shifted = embedEdits.map( function ( e ) {
+				return { start: e.start - embed.start, end: e.end - embed.start, text: e.text, newLine: e.newLine };
+			} );
+			var result = applyEdits( text.slice( embed.start, embed.end ), shifted );
+			var nothingLeft = parseTemplates( result )[ 0 ].params.every( function ( q ) {
+				return q.name === 'embed' || q.name === 'child' || isBlank( q.value );
+			} );
+			if ( emptied && nothingLeft ) {
+				// Remove the empty block, and its module parameter if nothing else is in it.
+				var holder = host.params.filter( function ( q ) {
+					return embed.start >= q.valueStart && embed.end <= q.end;
+				} )[ 0 ];
+				var rest = text.slice( holder.valueStart, embed.start ) + text.slice( embed.end, holder.end );
+				edits.push( rest.trim() ?
+					{ start: embed.start, end: embed.end, text: '' } :
+					{ start: holder.pipe, end: holder.end, text: '' } );
+			} else {
+				edits.push( { start: embed.start, end: embed.end, text: result } );
+			}
+		}
+		return applyEdits( text, edits );
+	}
+
+		return { noComments, mask, normName, parseTemplates, paramsNamed, getParam, analyze, applyEdits, replaceValue, setParam };
+    }());
+
+    const FAMILY = ['spouse', 'partner', 'children', 'parents', 'relatives'];
+    const DEST = [...fields, ...FAMILY];
+    const SHARED = ['spouse', 'partner'];
+    // Which fields each infobox can hold: a = musical artist, o = outer person (reverse layout), e = embedded person.
+    const HOLDS = { a: [...fields, ...SHARED], o: FAMILY, e: FAMILY };
+    const LABELS = {
+      children: 'son,daughter,stepson,stepdaughter,adopted son,adopted daughter',
+      parents: 'father,mother,stepfather,stepmother,adoptive father,adoptive mother',
+      relatives: 'brother,sister,half-brother,half-sister,grandfather,grandmother,grandson,granddaughter,uncle,aunt,nephew,niece,cousin,brother-in-law,sister-in-law'
+    };
+    const ENDS = { '': 'Ongoing', 'div.': 'Divorced', 'd.': 'Spouse died', annulled: 'Annulled' };
+    const KEPT = '<!-- other parameters are kept -->';
+
+    // Lower-case names of both infobox templates, including redirects.
+    let namesPromise;
+    const templateNames = () => namesPromise || (namesPromise = api({ action: 'query', titles: 'Template:Infobox musical artist|Template:Infobox person', prop: 'redirects', rdnamespace: '10', rdlimit: 'max' }).then(d => {
+      const names = { artist: ['infobox musical artist'], person: ['infobox person'] };
+      for (const p of Object.values(d.pages)) (/musical artist/i.test(p.title) ? names.artist : names.person).push(...(p.redirects || []).map(r => EF.normName(r.title)));
+      return names
+    }).catch(e => { namesPromise = null; throw e }));
+
+    // Finds the infoboxes and reads every relevant value.
+    function locate(text, names) {
+      const model = EF.analyze(text, names);
+      if (!model) throw Error('Musical artist infobox not found');
+      const artist = EF.parseTemplates(text).find(t => names.artist.includes(t.name));
+      const tpl = { a: artist, o: model.reverse ? model.host : null, e: model.embed };
+      const values = { a: {}, o: {}, e: {} };
+      const read = (t, f) => { const p = t && EF.getParam(t, f); return p && filled(p.value) ? p.value.trim() : '' };
+      for (const b in HOLDS) for (const f of HOLDS[b]) { const v = read(tpl[b], f); if (v) values[b][f] = v }
+      const block = model.embed ? text.slice(model.embed.start, model.embed.end) : '';
+      const others = !!model.embed && model.embed.params.some(p => !['embed', 'child', ...FAMILY, 'spouses', 'partners'].includes(p.name) && filled(p.value));
+      const slot = model.embed && artist.params.find(p => model.embed.start >= p.valueStart && model.embed.end <= p.end);
+      return { model, artist, tpl, current: { ...values, reverse: model.reverse, slot: slot ? slot.name : 'module', others, block, assoc: read(artist, 'associated_acts'), motherFather: model.hasMotherFather } }
     }
-    const asWikitext = (values, names) => names.filter(f => filled(values[f])).map(f => '| ' + f + ' = ' + values[f]).join('\n');
+
+    // Current or Future state as wikitext.
+    function toWikitext(v, withAssoc) {
+      const lines = (o, names) => names.filter(f => o[f]).map(f => '| ' + f + ' = ' + o[f] + '\n').join('');
+      const artist = (withAssoc && v.assoc ? '| associated_acts = ' + v.assoc + '\n' : '') + lines(v.a, HOLDS.a);
+      if (v.reverse) return ('{{Infobox person\n' + lines(v.o, FAMILY) + '| module = {{Infobox musical artist\n| embed = yes\n' + artist + '}}\n}}');
+      const embedded = lines(v.e, FAMILY);
+      return (artist + (embedded ? '| ' + v.slot + ' = {{Infobox person\n| embed = yes\n' + embedded + (v.others ? KEPT + '\n' : '') + '}}' : '')).trim()
+    }
+
+    // Reads the Future state box back; throws a readable error if it is not safe to save.
+    function parseState(text, reverse) {
+      const source = text.split(KEPT + '\n').join('').split(KEPT).join('').trim();
+      const masked = EF.mask(source);
+      if (/<!--|<ref\b|<nowiki>/i.test(masked)) throw Error('A comment, reference or nowiki tag is not closed.');
+      const open = [];
+      for (const [mark] of masked.matchAll(/\{\{|\}\}|\[\[|\]\]/g)) {
+        if (mark === '{{' || mark === '[[') open.push(mark);
+        else if (open.pop() !== (mark === '}}' ? '{{' : '[[')) throw Error('Unmatched ' + mark)
+      }
+      if (open.length) throw Error('Unclosed ' + open.pop());
+      const out = { a: {}, o: {}, e: {} }, seen = new Set();
+      function walk(wikitext, bucket) {
+        const t = EF.parseTemplates(wikitext)[0];
+        const before = wikitext.slice(2, t.params.length ? t.params[0].pipe : wikitext.length - 2).split('\n').slice(1).join('').trim();
+        if (before) throw Error('Each field must start with "|": ' + before.slice(0, 60));
+        for (const p of t.params) {
+          const name = p.name, value = p.value.trim();
+          if (name === 'embed' && /^yes$/i.test(value)) continue;
+          if (/^module\d?$/.test(name || '')) {
+            const inner = EF.parseTemplates(value)[0], want = reverse ? 'infobox musical artist' : 'infobox person';
+            if (!inner || inner.start !== 0 || inner.end !== value.length || inner.name !== want) throw Error(name + ' must contain only {{' + want + '}}.');
+            walk(value, reverse ? 'a' : 'e');
+            continue
+          }
+          if (!HOLDS[bucket].includes(name)) throw Error('Unknown parameter: ' + (name || value.slice(0, 60)));
+          if (seen.has(bucket + name)) throw Error(name + ' appears twice.');
+          seen.add(bucket + name);
+          if (value.split('\n').some((line, i) => i && new RegExp('^\\s*(' + DEST.join('|') + ')\\s*=').test(line))) throw Error('A "|" is missing before a field name after ' + name + '.');
+          if (value) out[bucket][name] = value
+        }
+      }
+      if (reverse) {
+        const t = EF.parseTemplates(source)[0];
+        if (source && (!t || t.start !== 0 || t.end !== source.length || t.name !== 'infobox person')) throw Error('Keep the outer {{Infobox person}} block.');
+        if (source) walk(source, 'o')
+      } else walk('{{x\n' + source + '\n}}', 'a');
+      return out
+    }
+
+    // Writes the changes into the article, leaving everything else as it was.
+    function applyState(text, names, expected, future) {
+      const { model, artist, tpl, current } = locate(text, names);
+      for (const k of ['a', 'o', 'e', 'assoc', 'block', 'reverse']) {
+        if (JSON.stringify(current[k]) !== JSON.stringify(expected[k])) throw Error((k === 'block' ? 'The embedded infobox' : 'The infobox') + ' changed since you loaded the article. Reload it in the dashboard.');
+      }
+      const edits = [], inner = [], added = [], newEmbed = [];
+      let emptied = false;
+      for (const b in HOLDS) for (const f of HOLDS[b]) {
+        const value = future[b][f] || '';
+        if (value === (expected[b][f] || '')) continue;
+        const t = tpl[b];
+        if (!t) {
+          if (b !== 'e' || !value) throw Error('There is no infobox that can hold ' + f + '.');
+          newEmbed.push('| ' + f + ' = ' + value + '\n')
+        } else if (b === 'a' && value && !EF.getParam(t, f)) added.push('| ' + f + ' = ' + value + '\n');
+        else {
+          (b === 'e' ? inner : edits).push(...EF.setParam(t, f, value));
+          if (b === 'e' && !value) emptied = true
+        }
+      }
+      // New musical artist fields take the place of associated_acts; its trailing comments stay.
+      const assoc = EF.getParam(artist, 'associated_acts');
+      if (!assoc) throw Error('No associated_acts parameter found.');
+      const kept = /(\n[ \t]*<!--(?:(?!-->)[\s\S])*-->[ \t]*)+\s*$/.exec(assoc.value);
+      edits.push({ start: assoc.pipe, end: assoc.end, text: added.join('') + (kept ? kept[0].replace(/^\n/, '') : '') });
+      const host = model.host, embed = model.embed;
+      if (newEmbed.length) {
+        const slot = ['module', 'module2', 'module3'].find(s => { const p = EF.getParam(host, s); return !p || !filled(p.value) });
+        if (!slot) throw Error('module, module2 and module3 are all in use. Please add {{Infobox person}} by hand.');
+        const block = '{{Infobox person\n| embed = yes\n' + newEmbed.join('') + '}}', p = EF.getParam(host, slot);
+        edits.push(p ? EF.replaceValue(p, block) : { start: host.end - 2, end: host.end - 2, newLine: true, text: '| ' + slot + ' = ' + block + '\n' })
+      }
+      if (inner.length) {
+        const result = EF.applyEdits(text.slice(embed.start, embed.end), inner.map(e => ({ ...e, start: e.start - embed.start, end: e.end - embed.start })));
+        const nothingLeft = EF.parseTemplates(result)[0].params.every(p => p.name === 'embed' || p.name === 'child' || !filled(p.value));
+        if (emptied && nothingLeft) {
+          const holder = host.params.find(p => embed.start >= p.valueStart && embed.end <= p.end);
+          const rest = text.slice(holder.valueStart, embed.start) + text.slice(embed.end, holder.end);
+          edits.push(rest.trim() ? { start: embed.start, end: embed.end, text: '' } : { start: holder.pipe, end: holder.end, text: '' })
+        } else edits.push({ start: embed.start, end: embed.end, text: result })
+      }
+      return EF.applyEdits(text, edits)
+    }
+
+    // The name inside a list entry, without references, marriage templates, labels or years.
+    function core(value) {
+      const v = value.replace(/<!--[\s\S]*?-->|<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>/gi, '').trim();
+      const m = /^\{\{\s*(?:marriage|partner)\s*\|\s*(?:1\s*=\s*)?((?:\[\[[^\]]*\]\]|[^|{}])*)/i.exec(v);
+      return (m ? m[1] : v).replace(/\s*\([^()\[\]]*\)\s*$/, '').trim()
+    }
+    const entriesOf = (value, field) => value ? acts(value, FAMILY.includes(field)) : [];
+    const asList = items => items.length > 1 ? '{{Plainlist|\n' + items.map(x => '* ' + x).join('\n') + '\n}}' : items[0] || '';
+
+    // One moved act as it will be written, with its years or relationship label.
+    function formatAct(e, field, red, notices) {
+      const value = delink(e.value, red);
+      const refs = (value.match(/<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>|\{\{\s*(?:efn|refn|sfn|citation needed|cn)\b[^{}]*\}\}/gi) || []).join('');
+      let text = refs ? value.replace(/<ref[^>]*\/>|<ref[^>]*>[\s\S]*?<\/ref>|\{\{\s*(?:efn|refn|sfn|citation needed|cn)\b[^{}]*\}\}/gi, '').trim() : value;
+      const x = (e.x || {})[field] || {};
+      if (SHARED.includes(field)) {
+        const { start = '', end = '', reason = '' } = x;
+        const bad = [start, end].some(y => y && !/^\d{4}$/.test(y)) || (start && end && end < start);
+        if (bad) notices.invalid = e.name + ': use four-digit years, with the end year no earlier than the start year.';
+        else if (!start) { if (end || reason) notices.push(e.name + ': with no start year, the end year and reason are ignored.') }
+        else if (field === 'partner') text += ' (' + start + '–' + (end || 'present') + ')';
+        else text = '{{marriage|' + text + '|' + start + (reason && end ? '|' + end : '') + (reason ? '|end=' + reason : '') + '}}'
+      } else if (x.label) text += ' (' + x.label + ')';
+      return text + refs
+    }
+
+    // Works out the replacement values from the decisions, plus notices and overwrite warnings.
+    function futureState(current, entries, red) {
+      const future = JSON.parse(JSON.stringify(current)), notices = [], warnings = [];
+      future.assoc = '';
+      for (const field of DEST) {
+        const p = fields.includes(field) ? 'a' : current.reverse ? 'o' : SHARED.includes(field) ? 'a' : 'e';
+        const s = SHARED.includes(field) ? (current.reverse ? 'a' : 'e') : null;
+        const moved = entries.filter(e => e.decision === field);
+        if (moved.length) {
+          const main = current[p][field] || '', other = s ? current[s][field] || '' : '';
+          const plainList = v => entriesOf(v, field).join('\n');
+          const conflict = !!main && !!other && plainList(main) !== plainList(other);
+          if (conflict) warnings.push('Different ' + field + ' data exists and will be overwritten. Old values: "' + main + '" and "' + other + '".');
+          const items = conflict ? [] : entriesOf(delink(main || other, red), field);
+          let changed = conflict || !!other;
+          for (const e of moved) {
+            const value = formatAct(e, field, red, notices);
+            if (items.some(v => sameAct(core(value), core(v), e.health?.redirect))) {
+              notices.push((e.name || e.value) + ' is already in ' + field + ', so it was not added again.' + (value !== delink(e.value, red) || /<ref/i.test(value) ? ' Typed years, label or a reference were not applied.' : ''))
+            } else { items.push(value); changed = true }
+          }
+          if (s) delete future[s][field];
+          if (changed) future[p][field] = asList(items);
+          if (field === 'parents' && current.motherFather) notices.push('This article also uses mother or father. Avoid repeating them in parents.')
+        }
+        // Red links become plain text in every destination value.
+        for (const b in HOLDS) {
+          const v = future[b][field];
+          if (v && delink(v, red) !== v) future[b][field] = asList(entriesOf(delink(v, red), field))
+        }
+      }
+      return { future, notices, warnings }
+    }
 
     function updateFuture() {
-      const { values, notices } = futureState(state.params, state.entries, state.red);
-      byId('future').value = asWikitext(values, fields);
+      const { future, notices, warnings } = futureState(state.current, state.entries, state.red);
+      state.invalid = notices.invalid || '';
+      state.warnings = warnings;
+      byId('future').value = toWikitext(future);
       if (state.warning) notices.push(state.warning + ' Red links were not removed.');
+      if (state.invalid) notices.unshift(state.invalid);
+      byId('notices').textContent = notices.map(n => '⚠️ ' + n).join('\n');
       byId('action').textContent = '';
       const deleting = state.entries.filter(e => e.decision === 'delete').length;
-      byId('warning').hidden = !deleting;
-      byId('warning').textContent = '⚠️ ' + deleting + ' of ' + state.entries.length + ' acts set to Delete: Update will remove them from the article.';
-      byId('notices').textContent = notices.map(n => '⚠️ ' + n).join('\n')
+      const text = [...warnings, ...(deleting ? [deleting + ' of ' + state.entries.length + ' acts set to Delete: Update will remove them from the article.'] : [])];
+      byId('warning').hidden = !text.length;
+      byId('warning').textContent = text.map(t => '⚠️ ' + t).join(' ')
+    }
+
+    // The extra inputs shown for a family decision.
+    function extras(e) {
+      const f = e.decision;
+      if (!FAMILY.includes(f)) return '';
+      e.x = e.x || {};
+      const x = e.x[f] = e.x[f] || { ...(e.pre || {})[f] };
+      if (LABELS[f]) return '<label>Relationship <select data-k="label"><option value="">(none)</option>' + LABELS[f].split(',').map(l => '<option' + (x.label === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
+      const year = (k, label, off) => '<label>' + label + ' <input data-k="' + k + '" size="4" maxlength="4" inputmode="numeric" value="' + escape(off ? '' : x[k] || '') + '"' + (off ? ' disabled' : '') + '></label>';
+      return year('start', 'Start year') + year('end', 'End year', f === 'spouse' && !x.reason) + (f === 'spouse'
+        ? '<label>End reason <select data-k="reason">' + Object.entries(ENDS).map(([v, l]) => '<option value="' + v + '"' + ((x.reason || '') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' + (x.note ? '<span class="muted">' + escape(x.note) + '</span>' : '')
+        : '<span class="muted">Leave the end year blank only if ongoing.</span>')
+    }
+
+    // The grouped Decision list.
+    function options(e, subject) {
+      const usual = { Person: fields.slice(0, 2), Group: fields.slice(2) }[subject.type] || fields;
+      const group = subject.type === 'Group' || e.type.type === 'Group';
+      return '<option value="delete">Delete</option>' + [['Membership', fields.slice(0, 2)], ['Spinoffs', fields.slice(2)], ['Family', FAMILY]].map(([label, list]) => '<optgroup label="' + label + '">' + list.map(f => '<option value="' + f + '"' + (e.decision === f ? ' selected' : '') + '>Move to ' + f + ((FAMILY.includes(f) ? group : !usual.includes(f)) ? ' (unusual)' : '') + '</option>').join('') + '</optgroup>').join('')
+    }
+
+    // Fills spouse and partner years from the subject's Wikidata item, when it names the act.
+    async function prefill(entries, subjectItem) {
+      if (!subjectItem) return;
+      try {
+        const claims = (await api({ action: 'wbgetentities', ids: subjectItem, props: 'claims' }, 'www.wikidata.org')).entities[subjectItem].claims || {};
+        for (const e of entries) for (const [field, prop] of [['spouse', 'P26'], ['partner', 'P451']]) {
+          const st = (claims[prop] || []).find(c => e.health?.item && c.mainsnak.datavalue?.value.id === e.health.item);
+          if (!st) continue;
+          const q = id => st.qualifiers?.[id]?.[0]?.datavalue?.value;
+          const year = id => /^[+-](\d{4})/.exec(q(id)?.time || '')?.[1] || '';
+          const pre = { start: year('P580'), end: year('P582') };
+          const cause = field === 'spouse' && q('P1534')?.id;
+          if (cause) {
+            const label = (await api({ action: 'wbgetentities', ids: cause, props: 'labels', languages: 'en' }, 'www.wikidata.org')).entities[cause].labels?.en?.value || '';
+            pre.reason = /divorce/i.test(label) ? 'div.' : /death/i.test(label) ? 'd.' : /annul/i.test(label) ? 'annulled' : '';
+            if (!pre.reason) pre.note = 'Wikidata end cause "' + label + '" has no match. Choose the reason.'
+          }
+          (e.pre = e.pre || {})[field] = pre
+        }
+      } catch (e) {}
+    }
+
+    // Preselects a decision, using only what an infobox states outright.
+    function suggest(entry, subject, title, current, actText) {
+      const has = (v, f) => entriesOf(v, f).some(x => sameAct(core(entry.value), core(x), entry.health?.redirect));
+      const present = DEST.find(f => ['a', 'o', 'e'].some(b => current[b][f] && has(current[b][f], f)));
+      if (present) return { decision: 'delete', reason: 'Already in ' + present + '.' };
+      const found = [];
+      if (actText && !entry.health?.redirect) {
+        const boxes = EF.parseTemplates(actText).filter(t => t.name.startsWith('infobox'));
+        const rule = (param, decision, type) => {
+          if (type && subject.type !== type) return;
+          const listed = boxes.some(t => { const p = EF.getParam(t, param); return p && listsSubject(p.value, title, FAMILY.includes(decision)) });
+          if (listed) found.push({ decision, reason: entry.name + ' lists ' + baseName(title) + ' in ' + param + '.' })
+        };
+        rule('current_members', 'current_member_of', 'Person');
+        rule('past_members', 'past_member_of', 'Person');
+        rule('spinoff_of', 'spinoffs', 'Group');
+        rule('spinoffs', 'spinoff_of', 'Group');
+        rule('spouse', 'spouse');
+        rule('partner', 'partner');
+        rule('children', 'parents');
+        for (const param of ['parents', 'mother', 'father']) rule(param, 'children');
+        rule('relatives', 'relatives')
+      }
+      if (new Set(found.map(f => f.decision)).size > 1) return { decision: 'delete', reason: 'Conflicting evidence, left on Delete.' };
+      if (found.length) return found[0];
+      return { decision: 'delete', reason: subject.type === 'Person' && entry.type.type === 'Person' && !entry.health?.redirect ? 'Both are people.' : 'No evidence found.' }
     }
 
     // Queries a MediaWiki API, following continuation and merging the pages returned.
@@ -533,36 +1092,12 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     }
 
     // Does an infobox list name the subject, by link to its article or by exact unlinked name?
-    function listsSubject(value, title) {
+    function listsSubject(value, title, family) {
       const tidy = x => { const t = x.replaceAll('_', ' ').split('#')[0].trim(); return t.charAt(0).toUpperCase() + t.slice(1) };
-      return acts(filled(value) ? value : '').some(v => {
-        const link = linkTarget(bare(v));
+      return acts(filled(value) ? value : '', family).some(x => {
+        const v = core(x), link = linkTarget(bare(v));
         return link ? tidy(link) === tidy(title) : plain(bare(v)) === baseName(title)
       })
-    }
-
-    // Preselects a decision, using only what an infobox states outright.
-    function suggest(entry, subject, title, params, actText) {
-      // Rule A: already in a destination field. It overrides every other rule.
-      const present = fields.find(f => acts(filled(params[f]) ? params[f] : '').some(v => sameAct(entry.value, v, entry.health?.redirect)));
-      if (present) return { decision: 'delete', reason: 'Already in ' + present + '.' };
-      const found = [];
-      // A redirect may lead to a different subject, so its article is not used as evidence.
-      if (actText && !entry.health?.redirect) {
-        let box = {};
-        try { box = fieldValues(infobox(actText).text) } catch (e) {}
-        const rule = (letter, type, param, decision) => {
-          if (subject.type === type && listsSubject(box[param], title)) found.push({ letter, decision, reason: entry.name + ' lists ' + baseName(title) + ' in ' + param + '.' })
-        };
-        rule('B', 'Person', 'current_members', 'current_member_of');
-        rule('C', 'Person', 'past_members', 'past_member_of');
-        rule('D', 'Group', 'spinoff_of', 'spinoffs');
-        rule('E', 'Group', 'spinoffs', 'spinoff_of');
-        if (subject.type === 'Person' && entry.type.type === 'Person') found.push({ letter: 'F', decision: 'delete', reason: 'Both are people.' })
-      }
-      if (!found.length) return { decision: 'delete', reason: 'No evidence found.' };
-      if (new Set(found.map(f => f.decision)).size > 1) return { decision: 'delete', reason: 'Conflicting evidence, left on Delete.' };
-      return found[0]
     }
 
     // The lead as Wikipedia renders it, reduced to text, bold, italics and links.
@@ -590,7 +1125,9 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
 
     // Main analysis: reads the infobox, extracts acts and checks links and types. Draws nothing, so it can run ahead.
     async function analyze(text, title, revision) {
-      const box = infobox(text),
+      const names = await templateNames();
+      const { artist, current } = locate(text, names);
+      const box = { start: artist.start, end: artist.end, text: text.slice(artist.start, artist.end) },
         params = fieldValues(box.text);
       const raw = params.associated_acts;
       if (!filled(raw)) throw Object.assign(Error('associated_acts is missing or empty'), { skip: true });
@@ -613,7 +1150,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       });
       // Check linked acts and the subject in one pass.
       const links = [...new Set(entries.filter(e => e.linked).map(e => e.target.split('#')[0]))];
-      const present = fields.flatMap(f => linksIn(params[f] || ''));
+      const present = ['a', 'o', 'e'].flatMap(b => Object.values(current[b]).flatMap(linksIn));
       const titles = [...new Set([title, ...links, ...present].filter(Boolean))];
       let found = {}, warning = '';
       try { found = await lookUp(titles) } catch (e) { warning = 'Link checks failed: ' + e.message }
@@ -639,12 +1176,13 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       for (const e of entries) {
         const actText = pages[pageOf(e)]?.revisions?.[0].slots.main.content;
         e.count = actText && title ? countMentions(actText, baseName(title)) : null;
-        Object.assign(e, suggest(e, subject, title, params, actText));
+        Object.assign(e, suggest(e, subject, title, current, actText));
         if (pageOf(e) && !actText) e.reason += ' The act’s article could not be checked.'
       }
       const red = new Set(Object.keys(found).filter(t => found[t].missing && !found[t].redirect));
+      await prefill(entries, found[title]?.item);
       const lead = await fetchLead(revision);
-      return { text, title, revision, raw, params, entries, subject, warning, red, lead }
+      return { text, title, revision, raw, params, current, names, entries, subject, warning, red, lead }
     }
 
     // Person, group or unknown emoji and link health emoji (hover for details).
@@ -668,9 +1206,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     // Draws an analyzed article.
     function render(data) {
       const { title, revision, entries, subject, params, raw } = data;
-      state = { title, revision, entries, subject, params, red: data.red, warning: data.warning };
-      // Parameters that suit the subject; others stay selectable but are marked unusual.
-      const usual = { Person: fields.slice(0, 2), Group: fields.slice(2) }[subject.type] || fields;
+      state = { title, revision, entries, subject, params, current: data.current, names: data.names, red: data.red, warning: data.warning };
       byId('remove').disabled = byId('remove2').disabled = false;
       byId('update').disabled = false;
       byId('removed').textContent = '';
@@ -687,8 +1223,8 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       // The associated_acts value on one line.
       byId('params').innerHTML = '<b>associated_acts (raw):</b> ' + escape(raw.replace(/\s*\n\s*/g, ' '));
       // One card per act: link, type, flags, mentions, decision menu and notes.
-      byId('entries').innerHTML = entries.map(e => '<div class="entry' + (/^(No evidence found\.|Conflicting)/.test(e.reason) ? '' : ' suggested') + '" data-id="' + e.id + '"><div class="act-heading">' + badge(e.type) + ' ' + actName(e) + ' ' + flags(e) + ' <span class="muted">· ' + e.snippets.length + ' mentions found outside infobox</span>' + (e.count === null ? '' : '<span class="muted subject-count">' + e.count + (e.count === 1 ? ' mention' : ' mentions') + ' of ' + escape(baseName(title)) + ' in ' + (e.health.redirect ? escape(e.health.title) : 'this article') + '</span>') + '</div>' + e.snippets.map(s => '<div class="mention"><div class="context">' + highlight(s, e.name) + '</div>' + (title ? '<a class="show-mention" target="_blank" rel="noopener" title="Show in article" aria-label="Show in article" href="' + wikiUrl(title) + '#dafind=' + encodeURIComponent(JSON.stringify([e.name, s])) + '">📑</a>' : '') + '</div>').join('') + '<div class="row"><label>Decision <select class="decision"><option value="delete">Delete</option>' + fields.map(f => '<option value="' + f + '"' + (e.decision === f ? ' selected' : '') + '>Move to ' + f + (usual.includes(f) ? '' : ' (unusual)') + '</option>').join('') + '</select></label><span class="' + (e.reason.startsWith('No evidence found.') ? 'muted no-evidence' : 'pill') + '">' + escape(e.reason) + '</span></div></div>').join('');
-      byId('current').value = asWikitext(params, ['associated_acts', ...fields]);
+      byId('entries').innerHTML = entries.map(e => '<div class="entry' + (/^(No evidence found\.|Conflicting)/.test(e.reason) ? '' : ' suggested') + '" data-id="' + e.id + '"><div class="act-heading">' + badge(e.type) + ' ' + actName(e) + ' ' + flags(e) + ' <span class="muted">· ' + e.snippets.length + ' mentions found outside infobox</span>' + (e.count === null ? '' : '<span class="muted subject-count">' + e.count + (e.count === 1 ? ' mention' : ' mentions') + ' of ' + escape(baseName(title)) + ' in ' + (e.health.redirect ? escape(e.health.title) : 'this article') + '</span>') + '</div>' + e.snippets.map(s => '<div class="mention"><div class="context">' + highlight(s, e.name) + '</div>' + (title ? '<a class="show-mention" target="_blank" rel="noopener" title="Show in article" aria-label="Show in article" href="' + wikiUrl(title) + '#dafind=' + encodeURIComponent(JSON.stringify([e.name, s])) + '">📑</a>' : '') + '</div>').join('') + '<div class="row"><label>Decision <select class="decision">' + options(e, subject) + '</select></label><span class="' + (e.reason.startsWith('No evidence found.') ? 'muted no-evidence' : 'pill') + '">' + escape(e.reason) + '</span></div><div class="row extra">' + extras(e) + '</div></div>').join('');
+      byId('current').value = toWikitext(data.current, true);
       updateFuture();
       byId('status').textContent = entries.length + ' entries extracted. ' + data.warning
     }
@@ -847,11 +1383,12 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       // Fetches the latest wikitext, edits it, and saves with edit-conflict protection.
       new mw.Api().edit(title, revision => {
         const before = revision.content;
-        const after = job ? applyFields(before, job.expected, job.future) : removeActs(before);
+        const after = job ? applyState(before, job.names, job.expected, job.future) : removeActs(before);
         const block = (label, value) => [$('<p>').text(label), $('<pre>').css('white-space', 'pre-wrap').text(value || '(none)')];
         const message = $('<div>').append($('<p>').text('Publish this change to "' + title + '"?'));
         if (job) {
-          message.append(block('Before:', asWikitext(job.expected, ['associated_acts', ...fields])), block('After:', asWikitext(job.future, fields)))
+          for (const w of job.warnings) message.append($('<p>').css('font-weight', 'bold').text('⚠️ ' + w));
+          message.append(block('Before:', toWikitext(job.expected, true)), block('After:', toWikitext({ ...job.expected, ...job.future, assoc: '' })))
         } else {
           let start = 0, end = 0;
           while (start < after.length && before[start] === after[start]) start++;
@@ -862,7 +1399,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
           if (!yes) return $.Deferred().reject('cancelled').promise();
           return {
             text: after,
-            summary: (job && fields.some(f => acts(job.future[f] || '').length > acts(job.expected[f] || '').length)
+            summary: (job && job.moved
               ? 'Moved deprecated associated_acts values to current infobox parameters'
               : 'Removed deprecated associated_acts infobox parameter') + ' using [[User:Widgetkid/DisassociatedActs|DisassociatedActs]]',
             assert: 'user',
@@ -883,8 +1420,9 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     // Update button: check the box, then save it over the values that were loaded.
     byId('update').onclick = () => {
       let future;
-      try { future = parseFuture(byId('future').value) } catch (e) { byId('action').textContent = '❌ Not saved: ' + e.message; return }
-      save({ expected: state.params, future }, 'action')
+      if (state.invalid) { byId('action').textContent = '❌ Not saved: ' + state.invalid; return }
+      try { future = parseState(byId('future').value, state.current.reverse) } catch (e) { byId('action').textContent = '❌ Not saved: ' + e.message; return }
+      save({ expected: state.current, future, names: state.names, warnings: state.warnings, moved: state.entries.some(e => e.decision !== 'delete') }, 'action')
     };
     // Copy button.
     byId('copy').onclick = async () => {
@@ -898,8 +1436,12 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     // A changed decision updates the Future state box.
     byId('entries').onchange = event => {
       if (!state) return;
-      const id = Number(event.target.closest('.entry').dataset.id);
-      state.entries.find(e => e.id === id).decision = event.target.value;
+      const card = event.target.closest('.entry'), e = state.entries.find(x => x.id === Number(card.dataset.id));
+      const key = event.target.dataset?.k;
+      if (key) e.x[e.decision][key] = event.target.value.trim();
+      else e.decision = event.target.value;
+      // Redraw the extra inputs only when their layout changes, so typing years keeps focus.
+      if (!key || key === 'reason') card.querySelector('.extra').innerHTML = extras(e);
       updateFuture()
     }
 
@@ -940,72 +1482,6 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
 		if (!ranges.length) throw Error('No associated_acts parameter found');
 		return ranges.reverse().reduce((t, [a, b]) => t.slice(0, a) + t.slice(b), text)
 	}
-    // applyFields(): replaces the infobox's associated_acts with the Future state.
-    // Throws if any of the five fields differs from what the dashboard loaded.
-    function applyFields(text, expected, future) {
-      var box = infobox(text);
-      var masked = box.text.replace(/<!--[\s\S]*?-->|<ref(?![^>]*\/>)[^>]*>[\s\S]*?<\/ref>|<nowiki>[\s\S]*?<\/nowiki>/gi, function(m) { return m.replace(/[^\n]/g, '_'); });
-      var offset = box.start + 2, found = {}, acts = [], edits = [], added = [];
-      // Locate each parameter; if one is repeated, the last one is what Wikipedia shows.
-      split(masked.slice(2, -2), '|').forEach(function(part, i) {
-        var start = offset, end = start + part.length, eq = part.indexOf('=');
-        offset = end + 1;
-        if (!i || eq < 0) return;
-        var name = text.slice(start, start + eq).replace(/<!--[\s\S]*?-->/g, '').trim().toLowerCase().replace(/ /g, '_');
-        var field = { start: start, end: end, valueStart: start + eq + 1, value: text.slice(start + eq + 1, end).trim() };
-        found[name] = field;
-        if (name === 'associated_acts') acts.push(field);
-      });
-      ['associated_acts', 'current_member_of', 'past_member_of', 'spinoff_of', 'spinoffs'].forEach(function(name) {
-        var now = found[name] ? found[name].value : '';
-        if ((filled(now) ? now : '') !== (filled(expected[name]) ? expected[name] : '')) throw Error(name + ' changed since you loaded the article. Reload it in the dashboard.');
-      });
-      if (!acts.length) throw Error('No associated_acts parameter found.');
-
-      // The range to cut for a whole parameter: its own line(s) when it has them.
-      function range(field) {
-        var value = text.slice(field.start, field.end);
-        var kept = /(\n[ \t]*<!--(?:(?!-->)[\s\S])*-->[ \t]*)+\s*$/.exec(value);
-        var stop = kept ? field.start + kept.index + 1 : field.end;
-        var pipe = field.start - 1, lineStart = text.lastIndexOf('\n', pipe) + 1;
-        var indent = text.slice(lineStart, pipe), ownLine = !indent.trim();
-        var newline = /\n[ \t]*$/.exec(text.slice(field.start, stop));
-        var from = pipe, to = stop;
-        if (newline) {
-          if (ownLine) { from = lineStart; to = field.start + newline.index + 1; }
-          else to = field.start + newline.index;
-        }
-        return { from: from, to: to, indent: indent, ownLine: ownLine && !!newline };
-      }
-      // Bulleted and table values must begin on their own line.
-      function start(value) { return (/^([*#:;]|\{\|)/.test(value) ? '\n' : '') + value; }
-
-      ['current_member_of', 'past_member_of', 'spinoff_of', 'spinoffs'].forEach(function(name) {
-        var field = found[name], value = future[name] || '';
-        if (!field) {
-          if (value) added.push('| ' + name + ' = ' + start(value));
-        } else if (!value) {
-          // Deleted from the box: remove it, but leave placeholders that were already empty.
-          if (filled(field.value)) { var r = range(field); edits.push([r.from, r.to, '']); }
-        } else if (value !== field.value) {
-          var after = text.slice(field.valueStart, field.end);
-          var lead = after.match(after.trim() ? /^\s*/ : /^[ \t]*/)[0];
-          var trail = after.trim() ? after.match(/\s*$/)[0] : after.slice(lead.length);
-          edits.push([field.valueStart, field.end, (lead || ' ') + start(value) + trail]);
-        }
-      });
-      // New fields take the place of associated_acts.
-      acts.forEach(function(field, i) {
-        var r = range(field), insert = '';
-        if (i === acts.length - 1 && added.length) {
-          insert = r.ownLine ? added.map(function(line) { return r.indent + line + '\n'; }).join('') : added.join(' ');
-        }
-        edits.push([r.from, r.to, insert]);
-      });
-      return edits.sort(function(a, b) { return b[0] - a[0] || b[1] - a[1]; }).reduce(function(t, e) {
-        return t.slice(0, e[0]) + e[2] + t.slice(e[1]);
-      }, text);
-    }
   }
 
   // Article pages opened from a "Show in article" link: highlight the name and scroll to that passage.
@@ -1065,3 +1541,4 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     if (mw.config.get('wgCanonicalSpecialPageName') === 'Blankpage' && mw.config.get('wgTitle').endsWith('/DisassociatedActs')) $(start);
   });
 }());
+// </nowiki>
