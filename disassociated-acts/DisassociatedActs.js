@@ -49,6 +49,8 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
 #da-app .entry.suggested { background: var(--green); border-color: var(--green-line) }
 #da-app .right { margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
 #da-app .actions { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap }
+#da-copy { margin-right: auto }
+#da-update, #da-remove2 { width: 6em }
 #da-lead { margin-top: 12px }
 #da-lead p { margin: 0 0 8px }
 #da-params { overflow-wrap: anywhere }
@@ -79,7 +81,8 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
         <div class="bar"><label for="da-future">Future state</label></div><textarea id="da-future" spellcheck="false"></textarea>
       </div>
       <div id="da-notices" role="status"></div>
-      <div class="actions"><button id="da-copy" type="button">Copy</button><button id="da-update" type="button">Update</button><button id="da-remove2" type="button" title="Remove associated_acts from the article" aria-label="Remove the associated_acts parameter">☠️</button><button id="da-next2" type="button" disabled>Next: finding…</button></div>
+      <div class="actions"><button id="da-copy" type="button">Copy</button><span id="da-allpeople2" class="pill" hidden>Subject and all associated acts are people.</span><button id="da-remove2" type="button" title="Remove associated_acts from the article" aria-label="Remove the associated_acts parameter">☠️</button><button id="da-update" type="button">Update</button></div>
+      <div class="actions"><button id="da-random2" type="button">Random</button><button id="da-next2" type="button" disabled>Next: finding…</button></div>
       <div id="da-action" role="status"></div>
     </div>
   </section>
@@ -680,6 +683,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       byId('subject').innerHTML = badge(subject);
       // Shown only when every type is known to be a person.
       byId('allpeople').hidden = !(entries.length && subject.type === 'Person' && entries.every(e => e.type.type === 'Person'));
+      byId('allpeople2').hidden = byId('allpeople').hidden;
       // The associated_acts value on one line.
       byId('params').innerHTML = '<b>associated_acts (raw):</b> ' + escape(raw.replace(/\s*\n\s*/g, ' '));
       // One card per act: link, type, flags, mentions, decision menu and notes.
@@ -781,11 +785,17 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       byId('app').scrollIntoView();
       byId('next').onclick()
     };
+    const setRandom = disabled => ['random', 'random2'].forEach(id => byId(id).disabled = disabled);
+    // The bottom Random button also returns to the top of the tool.
+    byId('random2').onclick = () => {
+      byId('app').scrollIntoView();
+      byId('random').onclick()
+    };
     // "Random" button: jump to a random point in the category.
     byId('random').onclick = async () => {
       const before = request, current = byId('title').value.trim();
       const letter = () => String.fromCharCode(65 + Math.floor(Math.random() * 26));
-      byId('random').disabled = true;
+      setRandom(true);
       byId('status').textContent = 'Finding a random article…';
       try {
         for (let attempt = 0; attempt < 10; attempt++) {
@@ -805,7 +815,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       } catch (e) {
         byId('status').textContent = 'Random failed: ' + e.message
       } finally {
-        byId('random').disabled = false
+        setRandom(false)
       }
     };
     // Enter in the Article box does the same as the Load button.
