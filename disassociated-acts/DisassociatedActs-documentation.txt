@@ -13,6 +13,8 @@
 == Features ==
 * '''Runs on Wikipedia:''' Opens at [[Special:BlankPage/DisassociatedActs]] and adds a link to the '''Tools''' menu.
 * '''Work queue:''' '''Next''' loads the article that follows the current one in category order. It is prepared in advance. '''Random''' jumps to a random article in the category. You can also type a title and press Enter.
+* '''Lead:''' Shows the article's lead with working links.
+* '''Green cards:''' Mark acts where evidence settles the preselected choice.
 * '''Act cards:''' Each associated act gets its own card with its link and up to four mentions from the article text.
 * '''📑 Show in article:''' Opens the article in a new tab, highlights the name and scrolls to that mention.
 * '''Mention count:''' Shows how often the subject is named in each act's article.
@@ -36,7 +38,7 @@
 # Click '''Next''', or type an article title and press Enter.
 # For each act, check the context and check the preselected choice. Change it if needed.
 # Check the '''Future state''' box.
-# Click '''Update''', review the before and after, and confirm. Use '''View diff''' to check the saved edit.
+# Click '''Update''' below the Current and Future state boxes, review the before and after, and confirm. Use '''View diff''' to check the saved edit.
 
 === Buttons ===
 * '''Update''' replaces {{para|associated_acts}} with the contents of the Future state box.
@@ -92,7 +94,7 @@ If an act fits none of these, delete it.
 * Tested mainly on simulated data. Please report problems on [[User talk:Widgetkid]].
 
 == Change log ==
-* '''v1.1''' (December 29, 2026): Preselected decisions, mention counts, '''Random''' button, '''📑''' buttons to show a mention in the article, edit summaries that link here, blue color schemes.
+* '''v1.1''' (December 29, 2026): Preselected decisions, mention counts, '''Random''' button, '''📑''' buttons to show a mention in the article, article lead, green cards, buttons below the state boxes, edit summaries that link here, blue color schemes.
 * '''v1.0''' (December 28, 2026): Initial version.
 
 [[Category:Wikipedia scripts]]
