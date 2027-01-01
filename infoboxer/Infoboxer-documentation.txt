@@ -1,0 +1,49 @@
+{{Infobox Wikipedia user script
+| name        = Infoboxer
+| desc        = Fills in the edit summary, unchecks the watch box and shows a preview, in one click from the save dialog.
+| author      = [[User:Widgetkid|Widgetkid]]
+| status      = Beta
+| source      = [[User:Widgetkid/Infoboxer.js]]
+| released    = December 14, 2026
+| updated     =
+}}
+'''Infoboxer''' is a user script for editors who add song infoboxes to Wikipedia articles. When you are ready to publish, it adds an ''Infobox it!'' link in the ''Save your changes'' dialog that prepares the edit for you: it fills in the edit summary, makes sure the page will not be watched, and shows the preview, so you only check the preview and click ''Publish changes''.
+
+== Features ==
+* '''Infobox it! link:''' Appears in the ''Save your changes'' dialog, to the right of the text "Edit summary (Briefly describe your changes)", whenever you click ''Publish changes...'' in the visual editor or source mode.
+* '''One-click summary:''' Clicking the link replaces whatever is in the edit summary box with <code>++infobox</code>.
+* '''No watchlist noise:''' The ''Watch this page'' check box is unchecked. If it is already unchecked, it is left alone, and the watch-expiry drop-down is not touched.
+* '''Preview first:''' The script then clicks ''Show preview'' for you, so the article change preview page is displayed before anything is saved.
+* '''Nothing saved by the script:''' It only fills in fields and opens the preview. You always press the final ''Publish changes'' button yourself.
+* '''Scoped:''' Runs only on English Wikipedia, in the main namespace (articles). It does nothing on talk pages, user pages or other wikis.
+* '''Any skin:''' Works in every skin, including Vector 2022.
+* '''Self-repairing placement:''' The link is re-inserted each time the save dialog opens, even after VisualEditor rebuilds it.
+
+== Installation ==
+# Copy the following line:
+#: <code><nowiki>{{subst:lusc|User:Widgetkid/Infoboxer.js}}</nowiki></code>
+#: ''(Alternatively, use <code><nowiki>importScript( 'User:Widgetkid/Infoboxer.js' );</nowiki></code>)''
+# Paste it into your [[Special:MyPage/common.js|common.js]] page.
+# Save the page and [[Wikipedia:Bypass your cache|bypass your cache]] (<code>Ctrl+Shift+R</code> on Windows/Linux, or <code>Cmd+Shift+R</code> on Mac).
+
+== Usage ==
+# Draft your edits to an article as usual.
+# Click '''Publish changes...''' to open the '''Save your changes''' dialog.
+# Click the '''Infobox it!''' link next to the "Edit summary" text.
+# The edit summary becomes <code>++infobox</code>, ''Watch this page'' is unchecked, and the preview page is shown.
+# Review the preview, then click '''Publish changes''' as normal.
+
+== Limitations ==
+* The link replaces any edit summary you have already typed.
+* It does not add the infobox itself; you still edit the wikitext or use the visual editor as usual.
+* Only the preview is shown. To save, you press ''Publish changes'' yourself.
+* If Wikipedia changes the save dialog's markup, the link or one of the actions may stop working. The selectors are collected in one place near the top of the script for easy repair.
+* Please report problems on [[User talk:Widgetkid]].
+
+== Your responsibility ==
+{{Warning |heading=You are responsible for every edit |1=Edits are made under your account. The script only fills in the summary and opens a preview, but the published edit is yours. Use at your own risk.}}
+
+== Change log ==
+* '''v0.0.1''' (December 14, 2026): Initial version.
+
+[[Category:Wikipedia scripts]]
