@@ -6,13 +6,14 @@
 | source      = [[User:Widgetkid/DisassociatedActs.js]]
 | skins       = Vector 2022
 | released    = December 28, 2026
-| updated     = December 29, 2026
+| updated     = January 1, 2027
 }}
 '''DisassociatedActs''' is a user script for cleaning up the deprecated {{para|associated_acts}} parameter of {{tl|Infobox musical artist}}. It works through [[:Category:Pages using infobox musical artist with associated acts]], shows each act with supporting context, and saves your decisions to the article.
 
 == Features ==
 * '''Runs on Wikipedia:''' Opens at [[Special:BlankPage/DisassociatedActs]] and adds a link to the '''Tools''' menu.
 * '''Work queue:''' '''Next''' loads the article that follows the current one in category order. It is prepared in advance. '''Random''' jumps to a random article in the category. You can also type a title and press Enter.
+* '''Family relationships:''' Acts can be moved to {{para|spouse}}, {{para|partner}}, {{para|children}}, {{para|parents}} or {{para|relatives}}, including an embedded {{tl|Infobox person}}.
 * '''Lead:''' Shows the article's lead with working links.
 * '''Green cards:''' Mark acts where evidence settles the preselected choice.
 * '''Act cards:''' Each associated act gets its own card with its link and up to four mentions from the article text.
@@ -45,23 +46,45 @@
 * '''☠️''' removes {{para|associated_acts}} only. Nothing is moved to other fields.
 * '''Copy''' copies the Future state box to your clipboard.
 
+== Family options ==
+{| class="wikitable"
+! Option !! Extra inputs !! Saved in
+|-
+| {{para|spouse}} || Start year, end year, end reason || Musical artist infobox
+|-
+| {{para|partner}} || Start year, end year || Musical artist infobox
+|-
+| {{para|children}}, {{para|parents}}, {{para|relatives}} || Relationship label || Embedded {{tl|Infobox person}}
+|}
+* If the musical artist infobox sits inside {{tl|Infobox person}}, all five are saved in the outer box.
+* With no start year, only the name is saved. Leave a partner's end year blank only if ongoing.
+* Spouse and partner years may be prefilled from Wikidata. Verify them.
+* A field the tool changes with two or more entries uses {{tl|Plainlist}}.
+* '''Overwriting:''' If the two infoboxes disagree about spouse or partner and you move an act there, '''both old values are replaced''' by the moved act. A warning shows them first.
+
 == Preselect rules ==
 {| class="wikitable"
-! Rule !! Evidence !! Preselects
+! The act's article lists the subject in !! Preselects
 |-
-| A || The act is already in a destination field (overrides other rules) || Delete
+| {{para|current_members}} (subject is a person) || {{para|current_member_of}}
 |-
-| B || Subject is a person, listed in the act's {{para|current_members}} || {{para|current_member_of}}
+| {{para|past_members}} (subject is a person) || {{para|past_member_of}}
 |-
-| C || Subject is a person, listed in the act's {{para|past_members}} || {{para|past_member_of}}
+| {{para|spinoff_of}} (subject is a group) || {{para|spinoffs}}
 |-
-| D || Subject is a group, listed in the act's {{para|spinoff_of}} || {{para|spinoffs}}
+| {{para|spinoffs}} (subject is a group) || {{para|spinoff_of}}
 |-
-| E || Subject is a group, listed in the act's {{para|spinoffs}} || {{para|spinoff_of}}
+| {{para|spouse}} || {{para|spouse}}
 |-
-| F || Subject and act are both people || Delete
+| {{para|partner}} || {{para|partner}}
+|-
+| {{para|children}} || {{para|parents}}
+|-
+| {{para|parents}}, {{para|mother}} or {{para|father}} || {{para|children}}
+|-
+| {{para|relatives}} || {{para|relatives}}
 |}
-A list counts if it links to the subject or gives its exact name without a link. Conflicting or missing evidence leaves '''Delete'''. Redirects are checked only against rule A.
+An act already in a destination field stays on '''Delete'''. Conflicting evidence also leaves '''Delete'''. With no other evidence, two people are labelled "Both are people". Redirects are not used as evidence.
 
 == Which field to use ==
 Field definitions follow the [[Template:Infobox musical artist|template documentation]].
@@ -76,10 +99,11 @@ Field definitions follow the [[Template:Infobox musical artist|template document
 |-
 | {{para|spinoffs}} || Groups that spun off from this group || Group
 |}
-If an act fits none of these, delete it.
+For family fields, see [[#Family options]]. If an act fits no field, delete it.
 
 == Your responsibility ==
 {{Warning |heading=You are responsible for every edit |1=Edits are made under your account. Acts left on '''Delete''' are removed from the article, along with their references.}}
+* Family details about living people must be supported by [[Wikipedia:Reliable sources|reliable sources]] and follow [[Wikipedia:Biographies of living persons|the policy on living people]].
 * Confirm each relationship in the article or a [[Wikipedia:Reliable sources|reliable source]] before moving an act. A name appearing in the article is not proof.
 * Preselected choices are suggestions. Infoboxes can be wrong or out of date.
 * Treat type badges, link flags and "(unusual)" markers as hints. They can be wrong.
@@ -90,10 +114,11 @@ If an act fits none of these, delete it.
 * Red links produced by templates such as {{tl|ill}} are not changed.
 * If the link check fails, red links are left as written and a warning is shown.
 * Decisions are not saved. Loading another article discards them.
-* '''Update''' is cancelled if any of the five fields changed after you loaded the article.
+* '''Update''' is cancelled if any relevant field or the embedded infobox changed after you loaded the article.
 * Tested mainly on simulated data. Please report problems on [[User talk:Widgetkid]].
 
 == Change log ==
+* '''v1.2''' (January 1, 2027): Family relationships.
 * '''v1.1''' (December 29, 2026): Preselected decisions, mention counts, '''Random''' button, '''📑''' buttons to show a mention in the article, article lead, green cards, buttons below the state boxes, edit summaries that link here, blue color schemes.
 * '''v1.0''' (December 28, 2026): Initial version.
 
