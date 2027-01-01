@@ -12,12 +12,10 @@
   // Colors and layout, limited to #da-app.
   const STYLES = `
 /* Blue palettes; which one applies follows Wikipedia's Color appearance setting. */
-#da-app { --bg: #f2f5f9; --text: #192b42; --head: #19385d; --card: #fff; --card-line: #d5dfeb; --item: #fbfcfe; --item-line: #c3d0e0; --field: #fff; --field-line: #aab9c9; --button: #155ca8; --muted: #54657a; --quote: #f1f5fa; --link: #155ca8; --red: #bf3c2c; --warn: #fdf2d5; --warn-line: #ab7f2a }
-html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --head: #0b213d; --card: #192638; --card-line: #33465f; --item: #1f2f45; --item-line: #47607f; --field: #101d2e; --field-line: #52647c; --button: #347bca; --muted: #adbed1; --quote: #25354a; --link: #83baff; --red: #fd7865; --warn: #453316; --warn-line: #f4ce69 }
-@media screen and (prefers-color-scheme: dark) { html.skin-theme-clientpref-os #da-app { --bg: #101722; --text: #e8eef8; --head: #0b213d; --card: #192638; --card-line: #33465f; --item: #1f2f45; --item-line: #47607f; --field: #101d2e; --field-line: #52647c; --button: #347bca; --muted: #adbed1; --quote: #25354a; --link: #83baff; --red: #fd7865; --warn: #453316; --warn-line: #f4ce69 } }
+#da-app { --bg: #f2f5f9; --text: #192b42; --head: #19385d; --card: #fff; --card-line: #d5dfeb; --item: #fbfcfe; --item-line: #c3d0e0; --green: #fbfefc; --green-line: #c3e0cd; --field: #fff; --field-line: #aab9c9; --button: #155ca8; --muted: #54657a; --quote: #f1f5fa; --link: #155ca8; --red: #bf3c2c; --warn: #fdf2d5; --warn-line: #ab7f2a }
+html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --head: #0b213d; --card: #192638; --card-line: #33465f; --item: #1f2f45; --item-line: #47607f; --green: #1f4531; --green-line: #477f5f; --field: #101d2e; --field-line: #52647c; --button: #347bca; --muted: #adbed1; --quote: #25354a; --link: #83baff; --red: #fd7865; --warn: #453316; --warn-line: #f4ce69 }
+@media screen and (prefers-color-scheme: dark) { html.skin-theme-clientpref-os #da-app { --bg: #101722; --text: #e8eef8; --head: #0b213d; --card: #192638; --card-line: #33465f; --item: #1f2f45; --item-line: #47607f; --green: #1f4531; --green-line: #477f5f; --field: #101d2e; --field-line: #52647c; --button: #347bca; --muted: #adbed1; --quote: #25354a; --link: #83baff; --red: #fd7865; --warn: #453316; --warn-line: #f4ce69 } }
 #da-app { max-width: 1000px; margin: auto; text-align: left; background: var(--bg); color: var(--text); border-radius: 10px; overflow: hidden; padding-bottom: 1px }
-#da-app header { background: var(--head); color: #f3f7ff; padding: 16px; margin: 0 }
-#da-app header a { color: #cfe2ff; text-decoration: underline }
 #da-app section { border: 1px solid var(--card-line); border-radius: 10px; margin: 16px; padding: 18px; background: var(--card); color: var(--text) }
 #da-app a { color: var(--link) }
 #da-app a.new { color: var(--red) }
@@ -48,7 +46,11 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
 #da-app a.show-mention { padding: 9px; border-radius: 6px; background: var(--button); color: #fff; line-height: normal; text-decoration: none }
 #da-app .pill { border: 1px solid var(--link); border-radius: 999px; padding: 3px 12px; color: var(--link); font-size: 14px; font-weight: 600 }
 #da-app .no-evidence { font-size: 12px }
-#da-status { padding: 8px 0 }
+#da-app .entry.suggested { background: var(--green); border-color: var(--green-line) }
+#da-app .right { margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+#da-app .actions { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap }
+#da-lead { margin-top: 12px }
+#da-lead p { margin: 0 0 8px }
 #da-params { overflow-wrap: anywhere }
 #da-notices, #da-action { grid-column: 1 / -1 }
 #da-notices { white-space: pre-line }
@@ -57,17 +59,16 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
   // The tool's page layout.
   const MARKUP = `
 <div id="da-app">
-<header>Review and replace the deprecated <code>associated_acts</code> parameter in musical artist infoboxes. <a href="/wiki/User:Widgetkid/DisassociatedActs">Documentation</a></header>
 <main>
   <section>
-    <div class="row"><label for="da-title">Article</label><input id="da-title" autocomplete="off" placeholder="Wikipedia article title"><button id="da-load">Load from Wikipedia</button><a id="da-link" target="_blank" rel="noopener"></a><a id="da-edit" target="_blank" rel="noopener"></a><button id="da-random" type="button">Random</button><button id="da-next" type="button" disabled>Next: finding…</button></div>
-    <div id="da-status" aria-live="polite"></div>
+    <div class="row"><label for="da-title">Article</label><input id="da-title" autocomplete="off" placeholder="Wikipedia article title"><button id="da-load">Load</button><span id="da-status" aria-live="polite"></span><button id="da-random" type="button">Random</button><button id="da-next" type="button" disabled>Next: finding…</button></div>
   </section>
   <section id="da-results" hidden>
     <div class="row">
-      <span id="da-subject"></span><h2 id="da-heading"></h2><button id="da-remove" type="button" title="Remove associated_acts from the article" aria-label="Remove the associated_acts parameter">☠️</button><span id="da-allpeople" class="pill" hidden>Subject and all associated acts are people.</span>
+      <span id="da-subject"></span><h2 id="da-heading"></h2><a id="da-edit" target="_blank" rel="noopener"></a><span class="right"><span id="da-allpeople" class="pill" hidden>Subject and all associated acts are people.</span><button id="da-remove" type="button" title="Remove associated_acts from the article" aria-label="Remove the associated_acts parameter">☠️</button></span>
     </div>
     <div id="da-removed" role="status"></div>
+    <div id="da-lead"></div>
     <p id="da-params" class="muted"></p>
     <div id="da-entries"></div>
     <div id="da-warning" class="warning" role="status"></div>
@@ -75,12 +76,14 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       <div>
         <div class="bar"><label for="da-current">Current state</label></div><textarea id="da-current" readonly></textarea></div>
       <div>
-        <div class="bar"><label for="da-future">Future state</label><button id="da-copy" type="button">Copy</button><button id="da-update" type="button">Update</button></div><textarea id="da-future" spellcheck="false"></textarea>
+        <div class="bar"><label for="da-future">Future state</label></div><textarea id="da-future" spellcheck="false"></textarea>
       </div>
       <div id="da-notices" role="status"></div>
+      <div class="actions"><button id="da-copy" type="button">Copy</button><button id="da-update" type="button">Update</button><button id="da-remove2" type="button" title="Remove associated_acts from the article" aria-label="Remove the associated_acts parameter">☠️</button><button id="da-next2" type="button" disabled>Next: finding…</button></div>
       <div id="da-action" role="status"></div>
     </div>
   </section>
+  <section class="footer">Review and replace the deprecated <code>associated_acts</code> parameter in musical artist infoboxes. <a href="/wiki/User:Widgetkid/DisassociatedActs">Documentation</a></section>
 </main>
 </div>
 `;
@@ -559,6 +562,29 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       return found[0]
     }
 
+    // The lead as Wikipedia renders it, reduced to text, bold, italics and links.
+    async function fetchLead(revision) {
+      const q = new URLSearchParams({ action: 'parse', oldid: revision, prop: 'text', section: '0', disableeditsection: '1', format: 'json', formatversion: '2', origin: '*' });
+      try {
+        const r = await fetch('https://en.wikipedia.org/w/api.php?' + q);
+        const doc = new DOMParser().parseFromString((await r.json()).parse.text, 'text/html');
+        doc.querySelectorAll('sup.reference, style, script, .noprint, .mw-empty-elt, [style*="display:none"], [style*="display: none"]').forEach(x => x.remove());
+        const clean = node => {
+          if (node.nodeType === 3) return escape(node.nodeValue);
+          const tag = node.nodeName.toLowerCase(), inner = [...node.childNodes].map(clean).join('');
+          if (tag === 'b' || tag === 'i') return '<' + tag + '>' + inner + '</' + tag + '>';
+          const href = tag === 'a' ? node.getAttribute('href') || '' : '';
+          if (!href || href.startsWith('#')) return inner;
+          const url = new URL(href, 'https://en.wikipedia.org');
+          if (url.protocol !== 'https:') return inner;
+          return '<a target="_blank" rel="noopener"' + (node.classList.contains('new') ? ' class="new"' : '') + ' href="' + escape(url.href) + '">' + inner + '</a>'
+        };
+        return [...doc.querySelectorAll('.mw-parser-output > p')].filter(p => p.textContent.trim()).map(clean)
+      } catch (e) {
+        return []
+      }
+    }
+
     // Main analysis: reads the infobox, extracts acts and checks links and types. Draws nothing, so it can run ahead.
     async function analyze(text, title, revision) {
       const box = infobox(text),
@@ -614,7 +640,8 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
         if (pageOf(e) && !actText) e.reason += ' The act’s article could not be checked.'
       }
       const red = new Set(Object.keys(found).filter(t => found[t].missing && !found[t].redirect));
-      return { text, title, revision, raw, params, entries, subject, warning, red }
+      const lead = await fetchLead(revision);
+      return { text, title, revision, raw, params, entries, subject, warning, red, lead }
     }
 
     // Person, group or unknown emoji and link health emoji (hover for details).
@@ -641,31 +668,27 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       state = { title, revision, entries, subject, params, red: data.red, warning: data.warning };
       // Parameters that suit the subject; others stay selectable but are marked unusual.
       const usual = { Person: fields.slice(0, 2), Group: fields.slice(2) }[subject.type] || fields;
-      byId('remove').disabled = false;
+      byId('remove').disabled = byId('remove2').disabled = false;
       byId('update').disabled = false;
       byId('removed').textContent = '';
       byId('results').hidden = false;
-      byId('heading').textContent = title || 'Pasted article';
+      byId('heading').innerHTML = '<a target="_blank" rel="noopener" href="' + wikiUrl(title) + '">' + escape(title) + ' ↗</a>';
+      // action=edit opens the wikitext (source) editor.
+      byId('edit').href = 'https://en.wikipedia.org/w/index.php?' + new URLSearchParams({ title, action: 'edit' });
+      byId('edit').textContent = 'Edit ↗';
+      byId('lead').innerHTML = '<p><b>Lead:</b> ' + (data.lead.length ? data.lead.join('</p><p>') : 'Not available.') + '</p>';
       byId('subject').innerHTML = badge(subject);
       // Shown only when every type is known to be a person.
       byId('allpeople').hidden = !(entries.length && subject.type === 'Person' && entries.every(e => e.type.type === 'Person'));
       // The associated_acts value on one line.
-      byId('params').textContent = 'associated_acts (raw): ' + raw.replace(/\s*\n\s*/g, ' ');
+      byId('params').innerHTML = '<b>associated_acts (raw):</b> ' + escape(raw.replace(/\s*\n\s*/g, ' '));
       // One card per act: link, type, flags, mentions, decision menu and notes.
-      byId('entries').innerHTML = entries.map(e => '<div class="entry" data-id="' + e.id + '"><div class="act-heading">' + badge(e.type) + ' ' + actName(e) + ' ' + flags(e) + ' <span class="muted">· ' + e.snippets.length + ' mentions found outside infobox</span>' + (e.count === null ? '' : '<span class="muted subject-count">' + e.count + (e.count === 1 ? ' mention' : ' mentions') + ' of ' + escape(baseName(title)) + ' in ' + (e.health.redirect ? escape(e.health.title) : 'this article') + '</span>') + '</div>' + e.snippets.map(s => '<div class="mention"><div class="context">' + highlight(s, e.name) + '</div>' + (title ? '<a class="show-mention" target="_blank" rel="noopener" title="Show in article" aria-label="Show in article" href="' + wikiUrl(title) + '#dafind=' + encodeURIComponent(JSON.stringify([e.name, s])) + '">📑</a>' : '') + '</div>').join('') + '<div class="row"><label>Decision <select class="decision"><option value="delete">Delete</option>' + fields.map(f => '<option value="' + f + '"' + (e.decision === f ? ' selected' : '') + '>Move to ' + f + (usual.includes(f) ? '' : ' (unusual)') + '</option>').join('') + '</select></label><span class="' + (e.reason.startsWith('No evidence found.') ? 'muted no-evidence' : 'pill') + '">' + escape(e.reason) + '</span></div></div>').join('');
+      byId('entries').innerHTML = entries.map(e => '<div class="entry' + (/^(No evidence found\.|Conflicting)/.test(e.reason) ? '' : ' suggested') + '" data-id="' + e.id + '"><div class="act-heading">' + badge(e.type) + ' ' + actName(e) + ' ' + flags(e) + ' <span class="muted">· ' + e.snippets.length + ' mentions found outside infobox</span>' + (e.count === null ? '' : '<span class="muted subject-count">' + e.count + (e.count === 1 ? ' mention' : ' mentions') + ' of ' + escape(baseName(title)) + ' in ' + (e.health.redirect ? escape(e.health.title) : 'this article') + '</span>') + '</div>' + e.snippets.map(s => '<div class="mention"><div class="context">' + highlight(s, e.name) + '</div>' + (title ? '<a class="show-mention" target="_blank" rel="noopener" title="Show in article" aria-label="Show in article" href="' + wikiUrl(title) + '#dafind=' + encodeURIComponent(JSON.stringify([e.name, s])) + '">📑</a>' : '') + '</div>').join('') + '<div class="row"><label>Decision <select class="decision"><option value="delete">Delete</option>' + fields.map(f => '<option value="' + f + '"' + (e.decision === f ? ' selected' : '') + '>Move to ' + f + (usual.includes(f) ? '' : ' (unusual)') + '</option>').join('') + '</select></label><span class="' + (e.reason.startsWith('No evidence found.') ? 'muted no-evidence' : 'pill') + '">' + escape(e.reason) + '</span></div></div>').join('');
       byId('current').value = asWikitext(params, ['associated_acts', ...fields]);
       updateFuture();
-      showLink(title);
       byId('status').textContent = entries.length + ' entries extracted. ' + data.warning
     }
 
-    function showLink(title) {
-      byId('link').href = title ? wikiUrl(title) : '';
-      byId('link').textContent = title ? 'View ↗' : '';
-      // action=edit opens the wikitext (source) editor.
-      byId('edit').href = title ? 'https://en.wikipedia.org/w/index.php?' + new URLSearchParams({ title, action: 'edit' }) : '';
-      byId('edit').textContent = title ? 'Edit ↗' : ''
-    }
 
     // Shows an article once its analysis is ready. Only the latest request is drawn.
     let request = 0;
@@ -682,7 +705,6 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
         lineUp({ title: data.title, text: data.text })
       } catch (e) {
         if (id !== request) return;
-        showLink(title);
         byId('status').textContent = 'Load failed: ' + e.message;
         lineUp({ title })
       }
@@ -705,12 +727,17 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
       return { cmstartsortkeyprefix: sort ? sort[1].trim() : after.title }
     }
 
+    // Keeps the top and bottom Next buttons alike.
+    const setNext = (label, disabled) => ['next', 'next2'].forEach(id => {
+      byId(id).textContent = label;
+      byId(id).disabled = disabled
+    });
+
     // Finds and preloads the following article, skipping any without the parameter.
     async function lineUp(after) {
       const id = ++run;
       upcoming = null;
-      byId('next').disabled = true;
-      byId('next').textContent = 'Next: finding…';
+      setNext('Next: finding…', true);
       try {
         const start = after ? await positionOf(after) : {};
         let more = {}, first = true;
@@ -728,18 +755,16 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
             }
             if (id !== run) return;
             upcoming = { title, after, promise };
-            byId('next').textContent = 'Next: ' + title;
-            byId('next').disabled = false;
+            setNext('Next: ' + title, false);
             return
           }
           more = d.next
         } while (more);
-        byId('next').textContent = 'Queue finished'
+        setNext('Queue finished', true)
       } catch (e) {
         if (id !== run) return;
         upcoming = null;
-        byId('next').textContent = 'Retry queue';
-        byId('next').disabled = false;
+        setNext('Retry queue', false);
         byId('next').onretry = after;
         byId('status').textContent = 'Queue failed: ' + e.message
       }
@@ -748,8 +773,13 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     byId('next').onclick = () => {
       if (!upcoming) return lineUp(byId('next').onretry);
       const { title, promise } = upcoming;
-      byId('next').disabled = true;
+      setNext('Next: finding…', true);
       show(promise, title)
+    };
+    // The bottom Next button also returns to the top of the tool.
+    byId('next2').onclick = () => {
+      byId('app').scrollIntoView();
+      byId('next').onclick()
     };
     // "Random" button: jump to a random point in the category.
     byId('random').onclick = async () => {
@@ -794,7 +824,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     // Saves under your account after confirmation. No job = remove associated_acts; a job = apply Future state.
     function save(job, boxId) {
       const article = state, title = article.title, box = byId(boxId);
-      const busy = on => { if (state === article) byId('remove').disabled = byId('update').disabled = on };
+      const busy = on => { if (state === article) byId('remove').disabled = byId('remove2').disabled = byId('update').disabled = on };
       function report(ok, message, revid) {
         const content = $('<span>').text((ok ? '✅ ' : '❌ ') + message + ' ');
         if (revid) content.append($('<a>').attr({ href: mw.util.getUrl('Special:Diff/' + revid), target: '_blank' }).text('View diff ↗'));
@@ -839,6 +869,7 @@ html.skin-theme-clientpref-night #da-app { --bg: #101722; --text: #e8eef8; --hea
     }
     // Skull button.
     byId('remove').onclick = () => save(null, 'removed');
+    byId('remove2').onclick = () => save(null, 'action');
     // Update button: check the box, then save it over the values that were loaded.
     byId('update').onclick = () => {
       let future;
