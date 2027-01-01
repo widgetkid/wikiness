@@ -5,7 +5,7 @@
 | status      = Beta
 | source      = [[User:Widgetkid/EditFamily.js]]
 | released    = December 31, 2026
-| updated     = December 31, 2026
+| updated     = 
 }}
 '''EditFamily''' is a user script for adding or updating a musician's spouse, partner, children, parents and relatives on articles that use {{tl|Infobox musical artist}}, without editing the wikitext by hand.
 

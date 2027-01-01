@@ -1,0 +1,154 @@
+'''Infoboxer''' is a JavaScript [[Wikipedia:User scripts|user script]] that adds an '''Infobox it!''' link to the save dialog when editing an article on English Wikipedia. Clicking the link automatically prepares the edit summary, ensures that the page is not added to the user's watchlist, and opens the edit preview.
+
+== Purpose ==
+
+The script is intended to streamline a routine task for editors who add or update song infoboxes. Instead of manually entering the edit summary, changing the watchlist setting, and selecting the preview action, the editor can perform those steps with one click.
+
+The script implements the following workflow:
+
+# The editor makes changes to a Wikipedia article and clicks '''Publish changes...'''.
+# When the '''Save your changes''' dialog appears, the script adds an '''Infobox it!''' link to the right of the edit-summary label.
+# The editor clicks '''Infobox it!'''.
+# The script replaces the edit summary with <code>++infobox</code>.
+# The script unchecks '''Watch this page''' if it is checked.
+# The script activates '''Show preview'''.
+# Wikipedia displays the article's edit preview. The editor can review the changes and then decide whether to publish them.
+
+The script does '''not''' publish or save the edit. It only prepares the save dialog and requests a preview.
+
+== Installation ==
+
+# Open your personal JavaScript page: [[Special:MyPage/common.js]].
+# Paste the complete contents of [[User:YOUR USERNAME/Infoboxer.js]] into the page, or add the script's code to your existing personal JavaScript page. Replace the example username in the link with the account that hosts the script, if applicable.
+# Save the page.
+# Return to an article on English Wikipedia and perform a hard refresh ('''Ctrl+Shift+R''' in most desktop browsers) so that the updated script is loaded.
+
+The script can be installed in [[Special:MyPage/common.js]] and is designed to work in all Wikipedia skins, including [[Wikipedia:Vector 2022|Vector 2022]]. It does not require a separate library import: it uses the MediaWiki, jQuery, and VisualEditor objects already available on the editing page.
+
+== Use ==
+
+# Edit an article in either VisualEditor or source-editing mode.
+# Make the changes you intend to review.
+# Click '''Publish changes...''' to open the '''Save your changes''' dialog.
+# Look for '''Infobox it!''' beside the '''Edit summary (Briefly describe your changes)''' label.
+# Click '''Infobox it!'''.
+# Review the resulting preview. If the changes are correct, proceed using Wikipedia's normal publishing controls; otherwise, return to editing and make corrections.
+
+When clicked, the link replaces any existing edit-summary text with <code>++infobox</code>. It does not append the text to an existing summary.
+
+== Behaviour and scope ==
+
+=== What the link does ===
+
+* '''Edit summary:''' Sets the edit summary to <code>++infobox</code>, replacing any text already entered.
+* '''Watchlist:''' Makes sure '''Watch this page''' is unchecked. If it is already unchecked, the script leaves it unchanged.
+* '''Watch expiry:''' Does not directly change the watch-expiry dropdown. Wikipedia/VisualEditor handles the dropdown's state when the checkbox is unchecked.
+* '''Preview:''' Activates the dialog's '''Show preview''' action after the summary and checkbox changes have been made.
+* '''Publishing:''' Does not publish the edit, bypass the preview, or otherwise submit the changes for publication.
+
+=== Where it runs ===
+
+The script runs only when both of these conditions are met:
+
+* The wiki is English Wikipedia (<code>wgDBname</code> is <code>enwiki</code>).
+* The current page is in the main namespace (namespace number <code>0</code>, normally article pages).
+
+It exits immediately on other Wikimedia projects and on other English Wikipedia namespaces, such as Talk, User, and Wikipedia namespaces. The script's namespace restriction is based on the page being edited/opened, not on the subject of the article.
+
+=== When the link appears ===
+
+The save dialog is created when the editor opens it, rather than being present when the article initially loads. The script therefore watches for page changes and attempts to add the link when the dialog appears. It also avoids adding a second copy of the link when one is already present.
+
+== Technical overview ==
+
+The script is wrapped in an immediately invoked function expression (IIFE), keeping its variables and functions private so they do not collide with other scripts or Wikipedia's JavaScript globals. It uses strict mode.
+
+Its main sections are:
+
+; A. Guard clause
+: Checks the wiki database name and namespace. If either is outside the supported scope, the script stops.
+; B. Constants
+: Defines the edit-summary text (<code>++infobox</code>), link text (<code>Infobox it!</code>), and CSS class used to identify the inserted link.
+; C. Selectors
+: Collects the CSS selectors used by the fallback code. These are the first place to check if a Wikipedia interface change prevents the script from finding a dialog element.
+; D. Helper functions
+: Performs the individual operations and inserts the link.
+; E. MutationObserver
+: Watches the document body for added or removed elements and calls the link-insertion function when the page changes.
+
+=== Helper functions ===
+
+; <code>getSaveDialog()</code>
+: Returns the VisualEditor save-dialog object when it is available, or <code>null</code> when it is not.
+; <code>setSummary()</code>
+: Sets the edit summary to the configured summary text. It first uses the VisualEditor input widget's <code>setValue()</code> method. If that is unavailable, it updates the dialog's summary textarea and triggers input and change events.
+; <code>uncheckWatch()</code>
+: Checks the VisualEditor checkbox widget and deselects it if selected. If the widget is unavailable, it looks for the checkbox in the dialog and clicks it only when checked.
+; <code>clickShowPreview()</code>
+: First attempts to execute the VisualEditor dialog's <code>preview</code> action. If that is unavailable or throws an error, it looks for a dialog button whose text is exactly '''Show preview''' and clicks it.
+; <code>onInfoboxItClick()</code>
+: Handles the link click, prevents the link's <code>#</code> target from changing the page position or URL, runs the summary and watchlist operations, and schedules the preview action.
+; <code>addLink()</code>
+: Finds the edit-summary label and appends the link beside it, unless the link has already been added or the label cannot yet be found.
+
+=== Widget methods and fallback selectors ===
+
+VisualEditor uses OOUI (Wikimedia's user-interface toolkit) widgets. Where possible, the script uses widget methods such as <code>setValue()</code> and <code>setSelected()</code>, because these methods trigger the normal change events expected by the interface. DOM manipulation is used as a fallback when the relevant widget is not available.
+
+The selectors are grouped in the <code>SELECTORS</code> object near the beginning of the script:
+
+* <code>summaryLabel</code> — the primary selector for the edit-summary label.
+* <code>summaryLabelFallback</code> — an alternative selector for a field-layout label in the save dialog.
+* <code>summaryTextarea</code> — the fallback selector for the edit-summary textarea.
+* <code>watchCheckbox</code> — the fallback selector for the watchlist checkbox, identified by its <code>wpWatchthis</code> name.
+* <code>dialogButton</code> — the selector used to find dialog action buttons, including '''Show preview'''.
+
+The preview action is scheduled with a zero-millisecond timeout after the other click-handler operations. This defers the preview request until the current event handler has finished, giving OOUI an opportunity to process the field and checkbox changes first.
+
+=== Observing the page ===
+
+A <code>MutationObserver</code> watches the document body and its descendants for changes to the page's element tree. When a change occurs, the script schedules a check using <code>requestAnimationFrame()</code>. A <code>pending</code> flag prevents a burst of mutations from scheduling multiple checks at once. The link-insertion function then either adds the link or exits if the dialog is not ready or the link is already present.
+
+== Troubleshooting and maintenance ==
+
+If '''Infobox it!''' does not appear, or clicking it does not perform the expected actions, first check the following:
+
+* Confirm that the script is installed in the intended personal JavaScript page and that the page was saved.
+* Hard-refresh the article page to load the current version of the script.
+* Confirm that you are on English Wikipedia and editing a page in the main namespace.
+* Confirm that the VisualEditor '''Save your changes''' dialog is open. The link is not expected to appear elsewhere on the page.
+* Check whether Wikipedia has changed the save dialog's HTML structure, widget API, or button label.
+
+'''If the script breaks after a Wikipedia interface change:''' inspect the relevant elements and update the selectors or widget access in the script as necessary.
+
+# Open the save dialog.
+# Right-click the relevant label, checkbox, or button and choose '''Inspect''' in the browser's developer tools.
+# Look for a stable CSS class (for example, a class beginning with <code>ve-ui-</code> or <code>oo-ui-</code>) or a useful <code>name</code> attribute.
+# Update the relevant entry in the <code>SELECTORS</code> object if the fallback selector has changed.
+# If the VisualEditor widget interface has changed, review the corresponding primary path in the helper function as well.
+
+In the browser's JavaScript console, <code>ve.init.target.saveDialog</code> exposes the save-dialog object used by the script's primary code paths when that object is available. The script also relies on the global objects <code>mw</code>, <code>$</code>, and <code>ve</code>, which are supplied by the Wikipedia editing environment.
+
+== Configuration ==
+
+The principal text settings are defined near the top of the script:
+
+* <code>SUMMARY_TEXT</code> controls the edit summary entered by the link.
+* <code>LINK_TEXT</code> controls the visible link label.
+* <code>LINK_CLASS</code> identifies the wrapper around the inserted link and is used to prevent duplicate insertion.
+
+The supported wiki and namespace are controlled by the guard clause. Changing that clause changes where the script runs; doing so may require testing against the relevant wiki's editing interface.
+
+== Limitations ==
+
+* The script is designed for the English Wikipedia VisualEditor save dialog and its current interface. Interface changes may require maintenance.
+* It does not create, validate, or modify an infobox. It only automates the edit-summary and watchlist settings and opens the preview.
+* It does not save or publish changes. The editor remains responsible for reviewing the preview and deciding whether to publish.
+* It replaces the edit summary rather than preserving or extending text already entered.
+* It is restricted to main-namespace pages on English Wikipedia.
+
+== Source code ==
+
+The script's source is available at [[User:YOUR USERNAME/Infoboxer.js]]. Replace <code>YOUR USERNAME</code> with the username of the account hosting the script, if this documentation is placed separately from the script.
+
+[[Category:Wikipedia user scripts]]
